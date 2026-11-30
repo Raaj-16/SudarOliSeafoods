@@ -1,0 +1,20 @@
+NEXTJS_ENV=production
+PRISMA_USE_HYPERDRIVE=true
+# Used by Vercel and local Next.js development; Cloudflare uses the HYPERDRIVE binding.
+DATABASE_URL=postgresql://USER:PASSWORD@YOUR_NEON_HOST-pooler/DATABASE?sslmode=require
+# Used by local Prisma migration commands; do not set as a Cloudflare Worker variable.
+DIRECT_URL=postgresql://USER:PASSWORD@YOUR_NEON_HOST/DATABASE?sslmode=require
+BLOB_READ_WRITE_TOKEN=replace-with-vercel-blob-token
+ADMIN_EMAILS=admin@example.com
+ADMIN_PHONE_NUMBERS=+10000000000
+ADMIN_PASSWORD=replace-with-admin-password
+GOOGLE_CLIENT_ID=replace-with-google-client-id
+GOOGLE_CLIENT_SECRET=replace-with-google-client-secret
+GOOGLE_REDIRECT_URI=https://your-domain.example/api/auth/google/callback
+RESEND_API_KEY=replace-with-resend-api-key
+AUTH_EMAIL_FROM=Store Name <no-reply@example.com>
+AUTH_BASE_URL=https://your-domain.example
+NOTIFICATION_DISPATCH_SECRET=replace-with-random-secret
+CRON_SECRET=replace-with-random-secret
+# For local Wrangler only, set this in the shell to a direct Postgres URL:
+# CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require

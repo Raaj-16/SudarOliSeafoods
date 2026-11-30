@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { ProductDetailInteractions } from '@/components/product-detail-interactions';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
-import { getCatalogProductBySlug, getCatalogProducts } from '@/lib/catalog';
+import { getCatalogProducts } from '@/lib/catalog';
 import { getStorefrontSettings } from '@/lib/site-settings';
 
 export const dynamic = 'force-dynamic';
@@ -13,11 +13,11 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [product, settings, catalogProducts] = await Promise.all([
-    getCatalogProductBySlug(slug),
-    getStorefrontSettings(),
+  const [catalogProducts, settings] = await Promise.all([
     getCatalogProducts(),
+    getStorefrontSettings(),
   ]);
+  const product = catalogProducts.find((item) => item.slug === slug);
 
   if (!product) {
     notFound();

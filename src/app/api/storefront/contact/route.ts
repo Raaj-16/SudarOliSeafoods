@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { hasDatabaseConfig, prisma } from '@/lib/prisma';
 
 export const runtime = 'nodejs';
 
@@ -9,7 +9,7 @@ function clean(value: unknown, max: number) {
 }
 
 export async function POST(request: Request) {
-  if (!process.env.DATABASE_URL) return NextResponse.json({ ok: false, message: 'Contact submissions are not configured yet.' }, { status: 503 });
+  if (!hasDatabaseConfig()) return NextResponse.json({ ok: false, message: 'Contact submissions are not configured yet.' }, { status: 503 });
   const body = await request.json().catch(() => null);
   const name = clean(body?.name, 100);
   const email = clean(body?.email, 254);

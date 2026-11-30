@@ -1,7 +1,13 @@
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
 import { seedStorefrontData } from '../src/lib/storefront-seed';
 
-const prisma = new PrismaClient();
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) throw new Error('DATABASE_URL is required to seed the database.');
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: databaseUrl }),
+});
 
 function normalizePhone(value: string): string | null {
   const digits = value.replace(/\D/g, '');
@@ -17,7 +23,7 @@ async function main() {
     .map((value) => value.trim().toLowerCase())
     .filter(Boolean);
 
-  const adminPhoneNumbers = (process.env.ADMIN_PHONE_NUMBERS || '+916379386564,+919790991369')
+  const adminPhoneNumbers = (process.env.ADMIN_PHONE_NUMBERS || '')
     .split(',')
     .map((value) => normalizePhone(value))
     .filter((value): value is string => Boolean(value));
@@ -37,14 +43,12 @@ async function main() {
 
   let currentSlot = 1;
 
-  // Seed Admin phone numbers (Owner & Dad)
+  // Seed configured administrator phone numbers.
   for (const phone of adminPhoneNumbers) {
-    const isDad = phone.includes('9790991369');
-    const name = isDad ? 'Dad (Shop Admin)' : 'Shop Owner (Admin)';
     const user = await prisma.user.upsert({
       where: { phone },
-      update: { name },
-      create: { phone, name },
+      update: {},
+      create: { phone, name: 'Shop Administrator' },
     });
 
     await prisma.adminSlot.upsert({
