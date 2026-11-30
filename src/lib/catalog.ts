@@ -2,14 +2,30 @@ import { cache } from 'react';
 import { hasDatabaseConfig, prisma } from '@/lib/prisma';
 import type { Product } from '@/lib/store-data';
 import { getAvailability } from '@/lib/availability';
+import { getMemoryCached } from '@/lib/memory-cache';
 
-const productInclude = {
-  category: true,
-  variants: { orderBy: { pricePaise: 'asc' as const } },
-  images: { orderBy: { sortOrder: 'asc' as const } },
+const productSelect = {
+  id: true,
+  name: true,
+  localName: true,
+  slug: true,
+  shortDescription: true,
+  description: true,
+  rating: true,
+  featured: true,
+  category: { select: { name: true } },
+  variants: {
+    select: { id: true, label: true, pricePaise: true, stockQty: true },
+    orderBy: { pricePaise: 'asc' as const },
+  },
+  images: {
+    select: { url: true },
+    orderBy: { sortOrder: 'asc' as const },
+    take: 1,
+  },
 };
 
-function toStoreProduct(product: Awaited<ReturnType<typeof prisma.product.findFirstOrThrow<{ include: typeof productInclude }>>>): Product {
+function toStoreProduct(product: Awaited<ReturnType<typeof prisma.product.findFirstOrThrow<{ select: typeof productSelect }>>>): Product {
   const variants = product.variants.map((variant) => ({
     id: variant.id,
     label: variant.label,
@@ -38,23 +54,21 @@ function toStoreProduct(product: Awaited<ReturnType<typeof prisma.product.findFi
 }
 
 export const getCatalogProducts = cache(async function getCatalogProducts() {
-  if (!hasDatabaseConfig()) return [];
-  try {
-    const databaseProducts = await prisma.product.findMany({ where: { isActive: true }, include: productInclude, orderBy: [{ featured: 'desc' }, { name: 'asc' }] });
+  return getMemoryCached('catalog-products', 10_000, async () => {
+    if (!hasDatabaseConfig()) return [];
+    const databaseProducts = await prisma.product.findMany({
+      where: { isActive: true },
+      select: productSelect,
+      orderBy: [{ featured: 'desc' }, { name: 'asc' }],
+    });
     return databaseProducts.map(toStoreProduct);
-  } catch (error) {
+  }).catch((error) => {
     console.error('getCatalogProducts error:', error instanceof Error ? error.message : 'Database query failed');
     return [];
-  }
+  });
 });
 
 export const getCatalogProductBySlug = cache(async function getCatalogProductBySlug(slug: string) {
-  if (!hasDatabaseConfig()) return undefined;
-  try {
-    const product = await prisma.product.findUnique({ where: { slug, isActive: true }, include: productInclude });
-    return product ? toStoreProduct(product) : undefined;
-  } catch (error) {
-    console.error('getCatalogProductBySlug error:', error instanceof Error ? error.message : 'Database query failed');
-    return undefined;
-  }
+  const products = await getCatalogProducts();
+  return products.find((product) => product.slug === slug);
 });

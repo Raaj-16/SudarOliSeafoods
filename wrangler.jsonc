@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sudar-oli-dry-foods",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-30",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "vars": {
+    "PRISMA_USE_HYPERDRIVE": "true"
+  },
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // Replace this placeholder with the ID of the Hyperdrive resource for Neon.
+      "id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "sudar-oli-dry-foods"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  }
+}

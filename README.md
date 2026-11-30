@@ -58,3 +58,14 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Deploy on Cloudflare Workers
+
+This project uses [OpenNext for Cloudflare](https://opennext.js.org/cloudflare) with Cloudflare Hyperdrive and Prisma's `pg` adapter. Create a Hyperdrive resource for the Neon database, replace the placeholder ID in `wrangler.jsonc`, and configure the Worker secrets listed in `.dev.vars.example` before deploying. For local preview, set `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` in the shell to a direct Postgres connection string. Then use:
+
+```bash
+npm run preview
+npm run deploy
+```
+
+`npm run build` remains the Next.js build used by Vercel, which continues to read the pooled `DATABASE_URL`. Static assets are cached through `public/_headers`; no R2 incremental cache is configured because the app currently does not use ISR or on-demand revalidation. Set `BLOB_READ_WRITE_TOKEN` in Cloudflare to enable product image uploads.

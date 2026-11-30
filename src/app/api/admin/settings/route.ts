@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth';
 import { hasDatabaseConfig, prisma } from '@/lib/prisma';
+import { invalidateMemoryCache } from '@/lib/memory-cache';
 
 export const runtime = 'nodejs';
 
@@ -45,6 +46,7 @@ export async function PUT(request: Request) {
   }
   const before = await prisma.siteContent.findUnique({ where: { key: 'storefront' } });
   await prisma.siteContent.upsert({ where: { key: 'storefront' }, update: { json: settings }, create: { key: 'storefront', json: settings } });
+  invalidateMemoryCache('storefront-settings');
   await prisma.auditLog.create({ data: { adminId: user.id, entity: 'SiteContent', entityId: 'storefront', beforeJson: before?.json as object | undefined, afterJson: settings } });
   return NextResponse.json({ ok: true, settings });
 }

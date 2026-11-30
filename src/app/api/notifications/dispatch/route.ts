@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { validDispatchSecret } from '@/lib/messaging';
+import { hasDatabaseConfig } from '@/lib/prisma';
 
 export const runtime = 'nodejs';
 
@@ -7,7 +8,7 @@ export async function POST(request: Request) {
   if (!validDispatchSecret(request.headers.get('authorization'))) {
     return NextResponse.json({ ok: false, message: 'Unauthorized.' }, { status: 401 });
   }
-  if (!process.env.DATABASE_URL) {
+  if (!hasDatabaseConfig()) {
     return NextResponse.json({ ok: false, message: 'Database is not configured.' }, { status: 503 });
   }
 

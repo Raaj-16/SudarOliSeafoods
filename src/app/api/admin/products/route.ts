@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth';
 import { hasDatabaseConfig, prisma } from '@/lib/prisma';
+import { invalidateMemoryCache } from '@/lib/memory-cache';
 
 export const runtime = 'nodejs';
 
@@ -65,6 +66,7 @@ export async function POST(request: Request) {
       return product;
     });
     if (!created) return NextResponse.json({ ok: false, message: 'Choose a category that exists in the database.' }, { status: 400 });
+    invalidateMemoryCache('catalog-products');
     return NextResponse.json({ ok: true, productId: created.id, slug: created.slug }, { status: 201 });
   } catch (error) {
     if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') return NextResponse.json({ ok: false, message: 'That product slug or pack SKU already exists.' }, { status: 409 });
@@ -101,6 +103,7 @@ export async function PATCH(request: Request) {
         }
         await transaction.product.update({ where: { id: productId }, data: { updatedAt: new Date() } });
       });
+      invalidateMemoryCache('catalog-products');
       return NextResponse.json({ ok: true });
     } catch (error) {
       if (error instanceof Error && error.message === 'VARIANT_MISSING') return NextResponse.json({ ok: false, message: 'A pack size no longer exists. Refresh and try again.' }, { status: 404 });
@@ -132,6 +135,7 @@ export async function PATCH(request: Request) {
         return true;
       });
       if (!result) return NextResponse.json({ ok: false, message: 'Product or category was not found.' }, { status: 404 });
+      invalidateMemoryCache('catalog-products');
       return NextResponse.json({ ok: true });
     } catch (error) {
       console.error('Admin product details update failed:', error instanceof Error ? error.message : 'unknown error');
@@ -152,6 +156,7 @@ export async function PATCH(request: Request) {
       const sku = `${product.slug}-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
       const created = await prisma.productVariant.create({ data: { productId, label, sku, pricePaise: (input.price as number) * 100, stockQty: input.stock as number } });
       await prisma.auditLog.create({ data: { adminId: user.id, entity: 'ProductVariant', entityId: created.id, afterJson: { productName: product.name, label, pricePaise: created.pricePaise, stockQty: created.stockQty } } });
+      invalidateMemoryCache('catalog-products');
       return NextResponse.json({ ok: true });
     } catch (error) {
       if (error && typeof error === 'object' && 'code' in error && error.code === 'P2002') return NextResponse.json({ ok: false, message: 'This product already has that pack size.' }, { status: 409 });
@@ -168,10 +173,12 @@ export async function PATCH(request: Request) {
       if (current._count.orderItems > 0) {
         await prisma.productVariant.update({ where: { id: current.id }, data: { stockQty: 0 } });
         await prisma.auditLog.create({ data: { adminId: user.id, entity: 'ProductVariant', entityId: current.id, beforeJson: { label: current.label, stockQty: current.stockQty }, afterJson: { label: current.label, stockQty: 0, note: 'has order history; marked sold out instead of deleted' } } });
+        invalidateMemoryCache('catalog-products');
         return NextResponse.json({ ok: true, archived: true, message: 'This pack size is used by past orders, so it was marked sold out instead of deleted.' });
       }
       await prisma.productVariant.delete({ where: { id: current.id } });
       await prisma.auditLog.create({ data: { adminId: user.id, entity: 'ProductVariant', entityId: current.id, beforeJson: { productName: current.product.name, label: current.label, pricePaise: current.pricePaise, stockQty: current.stockQty }, afterJson: { deleted: true } } });
+      invalidateMemoryCache('catalog-products');
       return NextResponse.json({ ok: true, archived: false });
     } catch (error) {
       console.error('Admin remove variant failed:', error instanceof Error ? error.message : 'unknown error');
@@ -205,6 +212,7 @@ export async function PATCH(request: Request) {
         return { productId };
       });
       if (!result) return NextResponse.json({ ok: false, message: 'Product was not found.' }, { status: 404 });
+      invalidateMemoryCache('catalog-products');
       return NextResponse.json({ ok: true });
     } catch (error) {
       console.error('Product image update failed:', error instanceof Error ? error.message : 'unknown error');
@@ -229,6 +237,7 @@ export async function PATCH(request: Request) {
         return { id: updated.id, isActive: updated.isActive };
       });
       if (!result) return NextResponse.json({ ok: false, message: 'Product was not found.' }, { status: 404 });
+      invalidateMemoryCache('catalog-products');
       return NextResponse.json({ ok: true, product: result });
     } catch (error) {
       console.error('Admin product status update failed:', error instanceof Error ? error.message : 'unknown error');
@@ -261,6 +270,7 @@ export async function PATCH(request: Request) {
       return { price: updated.pricePaise / 100, stock: updated.stockQty };
     });
     if (!result) return NextResponse.json({ ok: false, message: 'Product variant was not found.' }, { status: 404 });
+    invalidateMemoryCache('catalog-products');
     return NextResponse.json({ ok: true, variant: result });
   } catch (error) {
     console.error('Admin product update failed:', error instanceof Error ? error.message : 'unknown error');
@@ -293,6 +303,7 @@ export async function DELETE(request: Request) {
       return { kind: 'deleted' as const };
     });
     if (result.kind === 'missing') return NextResponse.json({ ok: false, message: 'Product was not found.' }, { status: 404 });
+    invalidateMemoryCache('catalog-products');
     if (result.kind === 'hidden') return NextResponse.json({ ok: true, deleted: false, message: 'This product appears in past orders, so it was hidden from the shop instead of deleted.' });
     return NextResponse.json({ ok: true, deleted: true });
   } catch (error) {

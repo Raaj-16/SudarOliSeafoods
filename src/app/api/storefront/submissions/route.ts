@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
+import { hasDatabaseConfig, prisma } from '@/lib/prisma';
 
 export const runtime = 'nodejs';
 
@@ -17,7 +17,7 @@ function validPhone(phone: string) {
 }
 
 export async function POST(request: Request) {
-  if (!process.env.DATABASE_URL) {
+  if (!hasDatabaseConfig()) {
     return NextResponse.json({ ok: false, message: 'Online inquiries are not configured yet. Please contact the shop by phone.' }, { status: 503 });
   }
 

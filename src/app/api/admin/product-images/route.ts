@@ -1,6 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { put } from '@vercel/blob';
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth';
@@ -49,17 +47,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, url: blob.url }, { status: 201 });
     } catch (error) {
       console.error('Vercel Blob upload failed:', error instanceof Error ? error.message : 'unknown error');
-      // Fall through to local save if blob failed
+      return NextResponse.json({ ok: false, message: 'Image upload failed. Try again.' }, { status: 502 });
     }
   }
 
-  try {
-    const uploadDir = join(process.cwd(), 'public', 'uploads');
-    await mkdir(uploadDir, { recursive: true });
-    await writeFile(join(uploadDir, filename), Buffer.from(bytes));
-    return NextResponse.json({ ok: true, url: `/uploads/${filename}` }, { status: 201 });
-  } catch (error) {
-    console.error('Product image local save failed:', error instanceof Error ? error.message : 'unknown error');
-    return NextResponse.json({ ok: false, message: 'Image upload failed. Try again.' }, { status: 502 });
-  }
+  return NextResponse.json({ ok: false, message: 'Image storage is not configured.' }, { status: 503 });
 }
