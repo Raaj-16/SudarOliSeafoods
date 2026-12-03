@@ -3,6 +3,8 @@ import { Fraunces, IBM_Plex_Mono, Inter } from 'next/font/google';
 import './globals.css';
 import './reference.css';
 
+export const dynamic = 'force-dynamic';
+
 const displayFont = Fraunces({
   variable: '--font-fraunces',
   subsets: ['latin'],

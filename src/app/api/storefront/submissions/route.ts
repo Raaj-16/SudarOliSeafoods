@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth';
 import { hasDatabaseConfig, prisma } from '@/lib/prisma';
+import { isSubmissionRateLimited } from '@/lib/submission-rate-limit';
 
 export const runtime = 'nodejs';
 
@@ -38,10 +39,9 @@ export async function POST(request: Request) {
   if (!kind || !customerName || !validPhone(customerPhone)) {
     return NextResponse.json({ ok: false, message: 'Please provide your name, a valid phone number, and a valid submission type.' }, { status: 400 });
   }
-  const recentPhoneSubmissions = await prisma.storefrontSubmission.count({
-    where: { kind: 'bulk', customerPhone, createdAt: { gte: new Date(Date.now() - 10 * 60 * 1000) } },
-  });
-  if (recentPhoneSubmissions >= 3) return NextResponse.json({ ok: false, message: 'Too many requests from this phone number. Please wait before trying again.' }, { status: 429 });
+  if (await isSubmissionRateLimited('bulk', customerPhone)) {
+    return NextResponse.json({ ok: false, message: 'Too many requests from this phone number. Please wait before trying again.' }, { status: 429 });
+  }
   if (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
     return NextResponse.json({ ok: false, message: 'Please enter a valid email address.' }, { status: 400 });
   }
