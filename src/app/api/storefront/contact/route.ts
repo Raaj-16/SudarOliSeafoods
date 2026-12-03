@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth';
 import { hasDatabaseConfig, prisma } from '@/lib/prisma';
+import { isSubmissionRateLimited } from '@/lib/submission-rate-limit';
 
 export const runtime = 'nodejs';
 
@@ -18,8 +19,9 @@ export async function POST(request: Request) {
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{10,15}$/.test(phone) || !message) {
     return NextResponse.json({ ok: false, message: 'Enter your name, valid email and phone, and a message.' }, { status: 400 });
   }
-  const recent = await prisma.storefrontSubmission.count({ where: { kind: 'contact', customerPhone: phone, createdAt: { gte: new Date(Date.now() - 10 * 60 * 1000) } } });
-  if (recent >= 3) return NextResponse.json({ ok: false, message: 'Too many messages from this phone. Please wait and try again.' }, { status: 429 });
+  if (await isSubmissionRateLimited('contact', phone)) {
+    return NextResponse.json({ ok: false, message: 'Too many messages from this phone. Please wait and try again.' }, { status: 429 });
+  }
   const user = await getAuthenticatedUser();
   try {
     await prisma.storefrontSubmission.create({
