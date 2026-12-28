@@ -1,11 +1,20 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { Camera, UsersRound, MessageCircle } from 'lucide-react';
-import { getCatalogProducts } from '@/lib/catalog';
+import { getCatalogProducts, isCatalogUnavailableError } from '@/lib/catalog';
 import { getStorefrontSettings } from '@/lib/site-settings';
+import { whatsappDigits } from '@/lib/whatsapp-enquiry';
 
 export async function SiteFooter() {
-  const [fishProducts, settings] = await Promise.all([getCatalogProducts(), getStorefrontSettings()]);
+  const [catalogProducts, settings] = await Promise.all([
+    getCatalogProducts().catch((error) => {
+      if (!isCatalogUnavailableError(error)) throw error;
+      return null;
+    }),
+    getStorefrontSettings(),
+  ]);
+  const fishProducts = catalogProducts ?? [];
+  const whatsappNumber = whatsappDigits(settings?.whatsappNumber);
   return (
     <footer>
       <div className="wrap footer-top">
@@ -14,7 +23,7 @@ export async function SiteFooter() {
           <p>Traditional sun-dried fish and prawns from the Tamil Nadu coast, sourced by availability and packed fresh for delivery across Tamil Nadu.</p>
           <div className="social-row" aria-label="Social links">
             {settings?.instagramUrl && <a href={settings.instagramUrl} aria-label="Instagram" target="_blank" rel="noreferrer"><Camera size={15} /></a>}
-            {settings?.whatsappNumber && <a href={`https://wa.me/${settings.whatsappNumber}`} aria-label="WhatsApp" target="_blank" rel="noreferrer"><MessageCircle size={15} /></a>}
+            {whatsappNumber && <a href={`https://wa.me/${whatsappNumber}`} aria-label="WhatsApp" target="_blank" rel="noreferrer"><MessageCircle size={15} /></a>}
             {settings?.facebookUrl && <a href={settings.facebookUrl} aria-label="Facebook" target="_blank" rel="noreferrer"><UsersRound size={15} /></a>}
           </div>
         </div>
@@ -22,7 +31,9 @@ export async function SiteFooter() {
         <div>
           <h5>Shop</h5>
           <ul>
-            {fishProducts.map((product) => <li key={product.slug}><Link href={`/products/${product.slug}`}>{product.name}</Link></li>)}
+            {catalogProducts === null
+              ? <li>Product listings are temporarily unavailable.</li>
+              : fishProducts.map((product) => <li key={product.slug}><Link href={`/products/${product.slug}`}>{product.name}</Link></li>)}
           </ul>
         </div>
 

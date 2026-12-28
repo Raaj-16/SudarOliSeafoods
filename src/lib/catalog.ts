@@ -4,6 +4,17 @@ import type { Product } from '@/lib/store-data';
 import { getAvailability } from '@/lib/availability';
 import { getMemoryCached } from '@/lib/memory-cache';
 
+export class CatalogUnavailableError extends Error {
+  constructor() {
+    super('The product catalog is temporarily unavailable.');
+    this.name = 'CatalogUnavailableError';
+  }
+}
+
+export function isCatalogUnavailableError(error: unknown): error is CatalogUnavailableError {
+  return error instanceof CatalogUnavailableError;
+}
+
 const productSelect = {
   id: true,
   name: true,
@@ -55,16 +66,18 @@ function toStoreProduct(product: Awaited<ReturnType<typeof prisma.product.findFi
 
 export const getCatalogProducts = cache(async function getCatalogProducts() {
   return getMemoryCached('catalog-products', 10_000, async () => {
-    if (!hasDatabaseConfig()) return [];
-    const databaseProducts = await prisma.product.findMany({
-      where: { isActive: true },
-      select: productSelect,
-      orderBy: [{ featured: 'desc' }, { name: 'asc' }],
-    });
-    return databaseProducts.map(toStoreProduct);
-  }).catch((error) => {
-    console.error('getCatalogProducts error:', error instanceof Error ? error.message : 'Database query failed');
-    return [];
+    if (!hasDatabaseConfig()) throw new CatalogUnavailableError();
+    try {
+      const databaseProducts = await prisma.product.findMany({
+        where: { isActive: true },
+        select: productSelect,
+        orderBy: [{ featured: 'desc' }, { name: 'asc' }],
+      });
+      return databaseProducts.map(toStoreProduct);
+    } catch (error) {
+      console.error('getCatalogProducts error:', error instanceof Error ? error.message : 'Database query failed');
+      throw new CatalogUnavailableError();
+    }
   });
 });
 

@@ -3,11 +3,20 @@ import { normalizeEmail } from '@/lib/auth';
 import { createAuthToken, getAuthBaseUrl, sendAuthEmail } from '@/lib/password-auth';
 import { isAuthRateLimited, recordAuthAttempt } from '@/lib/auth-throttle';
 import { hasDatabaseConfig, prisma } from '@/lib/prisma';
+import { consumeClientIpRateLimit } from '@/lib/request-rate-limit';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: Request) {
   if (!hasDatabaseConfig()) return NextResponse.json({ ok: false, message: 'Password recovery is temporarily unavailable.' }, { status: 503 });
+  try {
+    if (await consumeClientIpRateLimit(request, 'public-auth', 10, 15)) {
+      return NextResponse.json({ ok: false, message: 'Too many account requests. Please wait and try again.' }, { status: 429 });
+    }
+  } catch (error) {
+    console.error('Password recovery rate limit failed:', error instanceof Error ? error.message : 'unknown error');
+    return NextResponse.json({ ok: false, message: 'Password recovery is temporarily unavailable.' }, { status: 503 });
+  }
   if (!process.env.RESEND_API_KEY || !process.env.AUTH_EMAIL_FROM || !process.env.AUTH_BASE_URL) {
     return NextResponse.json({ ok: false, message: 'Password recovery email is not configured. Please contact the shop.' }, { status: 503 });
   }

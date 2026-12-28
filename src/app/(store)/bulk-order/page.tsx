@@ -2,13 +2,22 @@ import Link from 'next/link';
 import { BulkOrderForm } from '@/components/bulk-order-form';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
-import { getCatalogProducts } from '@/lib/catalog';
-import { getStorefrontSettings } from '@/lib/site-settings';
+import { CatalogUnavailablePage } from '@/components/catalog-unavailable-page';
+import { getCatalogProducts, isCatalogUnavailableError } from '@/lib/catalog';
+import type { Product } from '@/lib/store-data';
+import { getStorefrontSettings, type StorefrontSettings } from '@/lib/site-settings';
 
 export const dynamic = 'force-dynamic';
 
 export default async function BulkOrderPage() {
-  const [products, settings] = await Promise.all([getCatalogProducts(), getStorefrontSettings()]);
+  let products: Product[];
+  let settings: StorefrontSettings | null;
+  try {
+    [products, settings] = await Promise.all([getCatalogProducts(), getStorefrontSettings()]);
+  } catch (error) {
+    if (!isCatalogUnavailableError(error)) throw error;
+    return <CatalogUnavailablePage />;
+  }
   return (
     <>
       <SiteHeader />

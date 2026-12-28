@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthenticatedUser } from '@/lib/auth';
 import { hasDatabaseConfig, prisma } from '@/lib/prisma';
+import { consumeClientIpRateLimit } from '@/lib/request-rate-limit';
 import { isSubmissionRateLimited } from '@/lib/submission-rate-limit';
 
 export const runtime = 'nodejs';
@@ -22,6 +23,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: 'Online inquiries are not configured yet. Please contact the shop by phone.' }, { status: 503 });
   }
 
+  try {
+    if (await consumeClientIpRateLimit(request, 'public-submissions', 10, 10)) {
+      return NextResponse.json({ ok: false, message: 'Too many submissions. Please wait and try again.' }, { status: 429 });
+    }
+  } catch (error) {
+    console.error('Bulk inquiry rate limit failed:', error instanceof Error ? error.message : 'unknown error');
+    return NextResponse.json({ ok: false, message: 'Online inquiries are temporarily unavailable.' }, { status: 503 });
+  }
+
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return NextResponse.json({ ok: false, message: 'Invalid submission.' }, { status: 400 });
@@ -39,8 +49,13 @@ export async function POST(request: Request) {
   if (!kind || !customerName || !validPhone(customerPhone)) {
     return NextResponse.json({ ok: false, message: 'Please provide your name, a valid phone number, and a valid submission type.' }, { status: 400 });
   }
-  if (await isSubmissionRateLimited('bulk', customerPhone)) {
-    return NextResponse.json({ ok: false, message: 'Too many requests from this phone number. Please wait before trying again.' }, { status: 429 });
+  try {
+    if (await isSubmissionRateLimited('bulk', customerPhone)) {
+      return NextResponse.json({ ok: false, message: 'Too many requests from this phone number. Please wait before trying again.' }, { status: 429 });
+    }
+  } catch (error) {
+    console.error('Bulk inquiry submission rate limit failed:', error instanceof Error ? error.message : 'unknown error');
+    return NextResponse.json({ ok: false, message: 'Online inquiries are temporarily unavailable.' }, { status: 503 });
   }
   if (customerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail)) {
     return NextResponse.json({ ok: false, message: 'Please enter a valid email address.' }, { status: 400 });

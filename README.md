@@ -48,9 +48,14 @@ If a Cloudflare Workers build is still being triggered for this repository, disc
 ## Checks
 
 ```bash
+npm audit
+npm audit --omit=dev
+npm run test:unit
 npm run lint
 npx tsc --noEmit
 npm run build
 ```
+
+The Playwright browser suite requires a dedicated, non-production direct PostgreSQL database. Set `E2E_DATABASE_URL`, then explicitly set `ALLOW_E2E_DB_RESET=true` in your shell before running `npm run test:e2e`; the test command resets only that database and refuses to target the configured application database. See the [production launch checklist](docs/production-launch-checklist.md).
 
 Read [the database, administrator sign-in, and WhatsApp enquiry guide](docs/storefront-submissions.md) for application behavior and configuration details.

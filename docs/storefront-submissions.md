@@ -14,7 +14,7 @@ Copy `.env.example` to `.env.local` for local development or set equivalent serv
 
 - `DATABASE_URL`: pooled PostgreSQL connection string for application traffic.
 - `DIRECT_URL`: direct PostgreSQL connection string for migrations.
-- `ADMIN_EMAILS`: up to three approved administrator Google account email addresses, comma-separated.
+- `ADMIN_EMAILS`: approved administrator Google account email addresses, comma-separated. Every configured address is granted admin access; keep this list limited to shop owners.
 - Optional administrator phone sign-in uses `ADMIN_PHONE_NUMBERS` and `ADMIN_PASSWORD`. Set the password to a randomly generated secret of at least 16 characters. There are no built-in/default administrator phone numbers or passwords.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI`: Google sign-in configuration for administrator accounts.
 - `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, and `AUTH_BASE_URL`: required to register customer email/password accounts, verify email addresses, and send password reset links. The sender must be verified with Resend; `AUTH_BASE_URL` must be the exact public site origin.
@@ -38,7 +38,7 @@ Administrators may sign in with an allowlisted Google account or, when configure
 
 Email/password accounts (including an administrator account) must first complete email registration: enter the email and name, use the single-use verification link to set a password, then sign in with that email and password. The email must be listed in `ADMIN_EMAILS` for the session to have admin access. `npm run db:seed` creates the allowlisted email's database user but does not set a password or verify the email. Local email registration therefore needs `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, and `AUTH_BASE_URL=http://localhost:3000`; without those settings, use an already-configured allowlisted Google account or configure Resend. `ADMIN_PASSWORD` is only for phone sign-in, not email sign-in.
 
-Passwords are stored as scrypt hashes. Password reset links are single-use and expire after one hour. Sign-in and email requests are rate-limited per account. Google sign-in creates a customer account for a verified Google email that is not on the administrator allowlist.
+Passwords are stored as scrypt hashes. Password reset links are single-use and expire after one hour. Sign-in and email requests are rate-limited per account and by the trusted client IP forwarded by Firebase App Hosting. Public contact, bulk, and WhatsApp enquiry submissions also share an IP-based limit in addition to the per-phone limit. Google sign-in creates a customer account for a verified Google email that is not on the administrator allowlist.
 
 Successful sign-in creates a random 30-day HttpOnly session cookie; only its hash is stored in PostgreSQL. Admin pages and APIs validate the database session and admin allowlist. Non-admin users receive a not-found response for protected admin routes.
 
@@ -46,7 +46,7 @@ Authenticated customer submissions are associated with the signed-in account. Cu
 
 ## Catalog, inventory, and images
 
-The shop and `/api/catalog` read active products, pack prices, and stock from PostgreSQL. Prices are stored in paise; admin product forms accept rupees. Admins can add products, edit product copy and photos, update each pack's price and stock, add or remove pack sizes, hide/show products, and delete duplicates. Product changes are written to the audit log.
+The shop and `/api/catalog` read active products, pack prices, and stock from PostgreSQL. Prices are stored in paise; admin product forms accept rupees. Admins can add products, edit product copy and photos, update each pack's price and stock, add or remove pack sizes, hide/show products, and delete duplicates. Product changes are written to the audit log. Catalog database failures return an unavailable response instead of a healthy-looking empty shop.
 
 Stock is counted in packs for each variant. A pack size with one pack remaining is labelled “Only 250 g left” (or the applicable weight); zero is sold out. An enquiry does not reduce stock: update inventory in Admin after confirming the order.
 
@@ -62,4 +62,6 @@ Contact and bulk-order forms are also recorded for the admin. Review their statu
 
 Without database credentials, catalog and account APIs remain unavailable; without Google OAuth credentials, Google sign-in is disabled; without `ADMIN_PHONE_NUMBERS` and `ADMIN_PASSWORD`, administrator phone sign-in is disabled; without the Resend settings, customer password registration and recovery are disabled. There is no development admin bypass.
 
-Before launch, run `npm run lint`, `npm run build`, and `npm run db:deploy` against the intended environment. Configure and test the real database, allowlisted Google accounts, image storage, WhatsApp number, and manual QR workflow before inviting customers.
+Run `npm run test:unit` for isolated unit tests. The browser suite uses a separate E2E database: set `E2E_DATABASE_URL` to a dedicated direct PostgreSQL URL, then explicitly set `ALLOW_E2E_DB_RESET=true` in the shell before running `npm run test:e2e`. The script refuses to reset the configured application databases and always starts a fresh local server on port 3100. Never point `E2E_DATABASE_URL` at production.
+
+Before launch, run `npm audit`, `npm audit --omit=dev`, `npm run lint`, `npx tsc --noEmit`, and `npm run build`. Configure and test the real database, allowlisted Google accounts, image storage, WhatsApp number, and manual QR workflow before inviting customers.

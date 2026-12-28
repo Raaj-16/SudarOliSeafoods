@@ -14,13 +14,17 @@ function getWindowStart(now: Date) {
   return bucket;
 }
 
-export async function isAuthRateLimited(identifier: string) {
-  const since = new Date(Date.now() - WINDOW_MINUTES * 60 * 1000);
+export async function isAuthRateLimited(
+  identifier: string,
+  maximumAttempts = MAX_ATTEMPTS,
+  windowMinutes = WINDOW_MINUTES,
+) {
+  const since = new Date(Date.now() - windowMinutes * 60 * 1000);
   const attempts = await prisma.authAttempt.aggregate({
     where: { identifierHash: identifierHash(identifier), bucketStart: { gte: since } },
     _sum: { attempts: true },
   });
-  return (attempts._sum.attempts ?? 0) >= MAX_ATTEMPTS;
+  return (attempts._sum.attempts ?? 0) >= maximumAttempts;
 }
 
 export async function recordAuthAttempt(identifier: string) {

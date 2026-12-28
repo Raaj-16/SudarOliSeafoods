@@ -44,9 +44,24 @@ export async function PUT(request: Request) {
   for (const url of [settings.mapUrl, settings.instagramUrl, settings.facebookUrl]) {
     if (url && !/^https:\/\//i.test(url)) return NextResponse.json({ ok: false, message: 'Business links must use HTTPS.' }, { status: 400 });
   }
-  const before = await prisma.siteContent.findUnique({ where: { key: 'storefront' } });
-  await prisma.siteContent.upsert({ where: { key: 'storefront' }, update: { json: settings }, create: { key: 'storefront', json: settings } });
+  const savedSettings = await prisma.$transaction(async (transaction) => {
+    const before = await transaction.siteContent.findUnique({ where: { key: 'storefront' } });
+    const saved = await transaction.siteContent.upsert({
+      where: { key: 'storefront' },
+      update: { json: settings },
+      create: { key: 'storefront', json: settings },
+    });
+    await transaction.auditLog.create({
+      data: {
+        adminId: user.id,
+        entity: 'SiteContent',
+        entityId: 'storefront',
+        beforeJson: before?.json as object | undefined,
+        afterJson: settings,
+      },
+    });
+    return saved;
+  });
   invalidateMemoryCache('storefront-settings');
-  await prisma.auditLog.create({ data: { adminId: user.id, entity: 'SiteContent', entityId: 'storefront', beforeJson: before?.json as object | undefined, afterJson: settings } });
-  return NextResponse.json({ ok: true, settings });
+  return NextResponse.json({ ok: true, settings: savedSettings.json });
 }
