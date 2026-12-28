@@ -3,11 +3,21 @@ import { createAuthToken, escapeHtml, getAuthBaseUrl, sendAuthEmail } from '@/li
 import { isAuthRateLimited, recordAuthAttempt } from '@/lib/auth-throttle';
 import { normalizeEmail } from '@/lib/auth';
 import { hasDatabaseConfig, prisma } from '@/lib/prisma';
+import { consumeClientIpRateLimit } from '@/lib/request-rate-limit';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: Request) {
   if (!hasDatabaseConfig()) return NextResponse.json({ ok: false, message: 'Account registration is temporarily unavailable.' }, { status: 503 });
+
+  try {
+    if (await consumeClientIpRateLimit(request, 'public-auth', 10, 15)) {
+      return NextResponse.json({ ok: false, message: 'Too many account requests. Please wait and try again.' }, { status: 429 });
+    }
+  } catch (error) {
+    console.error('Registration rate limit failed:', error instanceof Error ? error.message : 'unknown error');
+    return NextResponse.json({ ok: false, message: 'Account registration is temporarily unavailable.' }, { status: 503 });
+  }
 
   const body = await request.json().catch(() => null);
   const name = typeof body?.name === 'string' ? body.name.trim().slice(0, 100) : '';

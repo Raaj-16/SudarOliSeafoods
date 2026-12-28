@@ -2,11 +2,20 @@ import { NextResponse } from 'next/server';
 import { clearAuthFailures, isAuthRateLimited, recordAuthAttempt } from '@/lib/auth-throttle';
 import { hashAuthToken, hashPassword } from '@/lib/password-auth';
 import { hasDatabaseConfig, prisma } from '@/lib/prisma';
+import { consumeClientIpRateLimit } from '@/lib/request-rate-limit';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: Request) {
   if (!hasDatabaseConfig()) return NextResponse.json({ ok: false, message: 'Password reset is temporarily unavailable.' }, { status: 503 });
+  try {
+    if (await consumeClientIpRateLimit(request, 'public-auth', 10, 15)) {
+      return NextResponse.json({ ok: false, message: 'Too many reset requests. Please wait and try again.' }, { status: 429 });
+    }
+  } catch (error) {
+    console.error('Password reset rate limit failed:', error instanceof Error ? error.message : 'unknown error');
+    return NextResponse.json({ ok: false, message: 'Password reset is temporarily unavailable.' }, { status: 503 });
+  }
   const body = await request.json().catch(() => null);
   const token = typeof body?.token === 'string' ? body.token : '';
   const password = typeof body?.password === 'string' ? body.password : '';

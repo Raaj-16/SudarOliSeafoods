@@ -2,8 +2,10 @@ import { notFound } from 'next/navigation';
 import { ProductDetailInteractions } from '@/components/product-detail-interactions';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
-import { getCatalogProducts } from '@/lib/catalog';
-import { getStorefrontSettings } from '@/lib/site-settings';
+import { CatalogUnavailablePage } from '@/components/catalog-unavailable-page';
+import { getCatalogProducts, isCatalogUnavailableError } from '@/lib/catalog';
+import type { Product } from '@/lib/store-data';
+import { getStorefrontSettings, type StorefrontSettings } from '@/lib/site-settings';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,10 +15,17 @@ export default async function ProductDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [catalogProducts, settings] = await Promise.all([
-    getCatalogProducts(),
-    getStorefrontSettings(),
-  ]);
+  let catalogProducts: Product[];
+  let settings: StorefrontSettings | null;
+  try {
+    [catalogProducts, settings] = await Promise.all([
+      getCatalogProducts(),
+      getStorefrontSettings(),
+    ]);
+  } catch (error) {
+    if (!isCatalogUnavailableError(error)) throw error;
+    return <CatalogUnavailablePage />;
+  }
   const product = catalogProducts.find((item) => item.slug === slug);
 
   if (!product) {

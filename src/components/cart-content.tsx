@@ -108,7 +108,11 @@ export function CartContent() {
         items: orderable.map((line) => ({ productId: line.item.productId, variant: line.item.variant, quantity: line.quantity })),
       }),
       keepalive: true,
-    }).catch(() => undefined);
+    }).then((response) => {
+      if (!response.ok) console.error(`WhatsApp enquiry logging failed with status ${response.status}.`);
+    }).catch((error: unknown) => {
+      console.error('WhatsApp enquiry logging request failed:', error instanceof Error ? error.message : 'unknown error');
+    });
   }
 
   function setQuantity(index: number, quantity: number) {

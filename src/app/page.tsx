@@ -3,14 +3,22 @@ import Image from 'next/image';
 import { ProductsRack } from '@/components/products-rack';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
-import { formatPrice } from '@/lib/store-data';
-import { getCatalogProducts } from '@/lib/catalog';
-import { getStorefrontSettings } from '@/lib/site-settings';
+import { formatPrice, type Product } from '@/lib/store-data';
+import { getCatalogProducts, isCatalogUnavailableError } from '@/lib/catalog';
+import { getStorefrontSettings, type StorefrontSettings } from '@/lib/site-settings';
+import { CatalogUnavailablePage } from '@/components/catalog-unavailable-page';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const [catalogProducts, settings] = await Promise.all([getCatalogProducts(), getStorefrontSettings()]);
+  let catalogProducts: Product[];
+  let settings: StorefrontSettings | null;
+  try {
+    [catalogProducts, settings] = await Promise.all([getCatalogProducts(), getStorefrontSettings()]);
+  } catch (error) {
+    if (!isCatalogUnavailableError(error)) throw error;
+    return <CatalogUnavailablePage />;
+  }
   const featured = catalogProducts.filter((product) => product.featured).slice(0, 6);
 
   return (

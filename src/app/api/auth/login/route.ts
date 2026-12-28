@@ -4,6 +4,7 @@ import { clearAuthFailures, isAuthRateLimited, recordAuthAttempt } from '@/lib/a
 import { createSession, getAllowedAdminEmails, getAllowedAdminPhoneNumbers, normalizeEmail, normalizePhone, safeUser } from '@/lib/auth';
 import { hasDatabaseConfig, prisma } from '@/lib/prisma';
 import { hashAuthToken, verifyPassword } from '@/lib/password-auth';
+import { consumeClientIpRateLimit } from '@/lib/request-rate-limit';
 
 export const runtime = 'nodejs';
 
@@ -11,6 +12,15 @@ const invalidCredentials = () => NextResponse.json({ ok: false, message: 'Invali
 
 export async function POST(request: Request) {
   if (!hasDatabaseConfig()) return NextResponse.json({ ok: false, message: 'Sign-in is temporarily unavailable.' }, { status: 503 });
+
+  try {
+    if (await consumeClientIpRateLimit(request, 'public-auth', 10, 15)) {
+      return NextResponse.json({ ok: false, message: 'Too many sign-in requests. Please wait and try again.' }, { status: 429 });
+    }
+  } catch (error) {
+    console.error('Sign-in rate limit failed:', error instanceof Error ? error.message : 'unknown error');
+    return NextResponse.json({ ok: false, message: 'Sign-in is temporarily unavailable.' }, { status: 503 });
+  }
 
   const body = await request.json().catch(() => null);
   const identifier = typeof body?.identifier === 'string' ? body.identifier.trim() : '';
