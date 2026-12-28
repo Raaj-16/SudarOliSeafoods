@@ -1,71 +1,46 @@
-# Sudaroli-SeaFoods
+# Sudar Oli Dry Sea Foods
 
-This is the Sudar Oli Dry Sea Foods storefront and admin application, built with Next.js, Prisma, and PostgreSQL.
+A Next.js storefront and admin app for a small dry-fish shop. It uses Prisma with PostgreSQL (Neon), and is configured for Cloudflare Workers through OpenNext.
 
 ## Local development
 
-Install dependencies, configure `.env.local`, apply the database schema, seed initial data, and start the app:
+1. Install dependencies with `npm install`.
+2. Copy `.env.example` to `.env.local` and set your PostgreSQL connection strings.
+3. Generate the Prisma client and apply migrations:
+
+   ```bash
+   npm run db:generate
+   npm run db:deploy
+   npm run db:seed
+   ```
+
+4. Start Next.js with `npm run dev`.
+
+Regular local development uses `DATABASE_URL` and does not require a Cloudflare Hyperdrive binding. The Hyperdrive local connection string is only needed when running the Cloudflare preview.
+
+The seed script creates the initial catalog and synchronizes the configured administrator allowlist. Review product prices and set real stock levels in Admin before accepting enquiries.
+
+## Deploy to Cloudflare Workers
+
+This project uses OpenNext for Cloudflare, Wrangler, and Cloudflare Hyperdrive for PostgreSQL. Cloudflare account resources and production secrets must be configured before deployment.
+
+1. Create a Hyperdrive configuration for the production Neon database, using the `HYPERDRIVE` binding name. Replace the all-zero placeholder ID in `wrangler.jsonc` with the ID of that configuration. The placeholder can pass Wrangler's dry run but cannot connect to a real database.
+2. Add the production authentication, email, and upload settings in **Workers & Pages → your Worker → Settings → Variables and Secrets**. Use the exact HTTPS production origin for `AUTH_BASE_URL` and `https://<domain>/api/auth/google/callback` for `GOOGLE_REDIRECT_URI`. Keep secrets out of the repository.
+3. From a trusted local environment, set `DATABASE_URL` and `DIRECT_URL` for the intended production Neon branch, then run `npm run db:generate`, `npm run db:deploy`, and `npm run db:seed`. Do not run these commands against development data by mistake.
+4. For a local Cloudflare preview, copy `.dev.vars.example` to `.dev.vars`, enter local-only values, and set `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` to a direct PostgreSQL connection string. Then run `npm run preview`. Deploy with `npm run deploy`.
+5. After deployment, verify `/api/health`, `/api/catalog`, administrator sign-in, product image upload, and a test enquiry. Follow [the production launch checklist](docs/production-launch-checklist.md) before accepting real enquiries.
+
+Cloudflare uses the Hyperdrive binding at runtime; `DATABASE_URL` and `DIRECT_URL` are for local development and database commands. Product image uploads use Vercel Blob and require `BLOB_READ_WRITE_TOKEN`; the storefront itself does not depend on that service.
+
+## Checks
 
 ```bash
-npm install
-npm run db:generate
-npm run db:deploy
-npm run db:seed
-npm run dev
+npm run lint
+npx tsc --noEmit
+npm run build
+npx opennextjs-cloudflare build
 ```
 
-Configure administrator phone sign-in with a private `ADMIN_PHONE_NUMBERS` allowlist and a unique `ADMIN_PASSWORD` of at least 16 characters. Never use a default PIN or commit these values. Customer email/password registration and recovery require a verified Resend sender configured with `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, and `AUTH_BASE_URL`; Google sign-in is also available.
+The Cloudflare build can take longer on Windows; OpenNext recommends WSL for the most reliable local build experience.
 
-For Windows PowerShell, if you need to run on port 3001, set `$env:PORT='3001'` before `npm run dev`.
-
-## Operations and release
-
-- Read [the production launch checklist](docs/production-launch-checklist.md) before deploying or accepting live orders.
-- Read [the database, administrator sign-in, and WhatsApp enquiry guide](docs/storefront-submissions.md) for provider configuration.
-- Run `npm run lint`, `npm run build`, and `npx playwright test` before release.
-
-## Getting Started
-
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
-## Deploy on Cloudflare Workers
-
-This project uses [OpenNext for Cloudflare](https://opennext.js.org/cloudflare) with Cloudflare Hyperdrive and Prisma's `pg` adapter. Create a Hyperdrive resource for the Neon database, replace the placeholder ID in `wrangler.jsonc`, and configure the Worker secrets listed in `.dev.vars.example` before deploying. For local preview, set `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` in the shell to a direct Postgres connection string. Then use:
-
-```bash
-npm run preview
-npm run deploy
-```
-
-`npm run build` remains the Next.js build used by Vercel, which continues to read the pooled `DATABASE_URL`. Static assets are cached through `public/_headers`; no R2 incremental cache is configured because the app currently does not use ISR or on-demand revalidation. Set `BLOB_READ_WRITE_TOKEN` in Cloudflare to enable product image uploads.
+Read [the database, administrator sign-in, and WhatsApp enquiry guide](docs/storefront-submissions.md) for application behavior and configuration details.

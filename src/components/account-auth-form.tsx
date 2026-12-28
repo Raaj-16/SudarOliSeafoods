@@ -7,7 +7,7 @@ import { Shield, UserRound } from 'lucide-react';
 type FormMode = 'signin' | 'register' | 'forgot';
 
 const loginMessages: Record<string, string> = {
-  oauth_not_configured: 'Google sign-in is not configured. Please use your account credentials or contact the shop.',
+  oauth_not_configured: 'Google sign-in is not configured. Use a configured administrator phone and password, or contact the shop owner.',
   oauth_denied: 'Google sign-in was cancelled. Please try again.',
   oauth_failed: 'Google sign-in failed. Please try again or check the provider configuration.',
   database_not_configured: 'Sign-in is temporarily unavailable because the database is not configured.',
@@ -89,7 +89,7 @@ export function AccountAuthForm({ oauthError, verified, passwordReset }: { oauth
         </h1>
         <p style={{ color: 'var(--ink-soft)', lineHeight: 1.5, marginBottom: 24, fontSize: 14 }}>
           {mode === 'signin'
-            ? 'Administrators sign in with their registered phone and password. Customers sign in with their verified email and password.'
+            ? 'Administrators can use an allowlisted Google account or a configured admin phone and password. To sign in with email and password, first create and verify that email account; allowlisted email accounts have admin access.'
             : mode === 'register'
               ? 'Enter your email and name. We will send a verification link where you can choose your password.'
               : 'Enter your account email and we will send a password reset link if an account exists.'}

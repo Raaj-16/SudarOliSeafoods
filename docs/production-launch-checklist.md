@@ -4,7 +4,7 @@ Complete these steps before accepting customer enquiries.
 
 ## 1. Database and catalog
 
-- In the production deployment environment, set `DATABASE_URL` for pooled PostgreSQL traffic and `DIRECT_URL` for migrations. Never copy credentials into source control or send them in chat.
+- For local development and database commands, use the pooled `DATABASE_URL` for app traffic and the direct `DIRECT_URL` for migrations. In Cloudflare, connect the Worker to Neon through the `HYPERDRIVE` binding configured in `wrangler.jsonc`; do not store database credentials in source control.
 - Run `npm run db:generate`, `npm run db:deploy`, and `npm run db:seed`.
 - Verify `/api/health` reports a connected database and `/api/catalog` returns the expected catalog and WhatsApp number.
 - In the database provider, confirm automated backups or point-in-time recovery are enabled and record how to restore a backup before accepting orders.
@@ -39,24 +39,25 @@ Complete these steps before accepting customer enquiries.
 ## 5. Policies and release
 
 - Review `/privacy`, `/terms`, `/shipping`, and `/refunds` with the business owner. Ensure the pages describe enquiry-based ordering and manual QR payment rather than online checkout.
-- Run `npm run lint` and `npm run build`; run the Playwright suite if browser tests are configured.
+- Run `npm run lint`, `npx tsc --noEmit`, and `npx opennextjs-cloudflare build`; run the Playwright suite if browser tests are configured.
 - Repeat the storefront and admin checks on desktop and mobile.
 - Configure database backups, production monitoring, and an incident contact before launch.
 - In the deployment provider, verify production environment variables are scoped to Production, redeploy after changing them, and confirm the deployed `/api/health` and `/api/catalog` responses. Record the production URL, deployment identifier, backup restore procedure, monitoring alert destination, and incident contact. Do not run load tests against production without an agreed low-impact limit.
 
-## Vercel setup
+## Cloudflare Workers setup
 
-1. In Vercel, open the project’s **Settings → Environment Variables** and add the required values below with the **Production** environment selected. Keep credentials in Vercel; do not paste them into source files, commits, or chat.
-   - Required for the database-backed app: `DATABASE_URL`, `DIRECT_URL`, `ADMIN_EMAILS`.
-   - Required for administrator Google sign-in: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`.
-   - Required for customer email verification and password recovery: `AUTH_BASE_URL`, `RESEND_API_KEY`, `AUTH_EMAIL_FROM`.
-   - Required only if administrators upload product images: `BLOB_READ_WRITE_TOKEN`.
-   - Optional: `CRON_SECRET` for Vercel Cron authorization; `NOTIFICATION_DISPATCH_SECRET` for manual dispatcher POST requests. Automated WhatsApp notifications are disabled in this project and are not required for customer enquiries.
-2. Add the Vercel production domain under **Settings → Domains** and complete Vercel’s DNS instructions. Use the resulting canonical HTTPS origin (no path or trailing slash) for `AUTH_BASE_URL`.
-3. In Google Cloud Console, add the exact URL `https://<production-domain>/api/auth/google/callback` to the OAuth client’s **Authorized redirect URIs**. Set that exact value as Vercel’s `GOOGLE_REDIRECT_URI`; use the same OAuth client ID and secret from Google Cloud Console. Do not use `localhost` or a preview domain for production sign-in.
-4. For Resend, verify the sending domain and configure an approved sender address for `AUTH_EMAIL_FROM`. Test verification and password recovery only with a mailbox you control.
-5. In Neon (or the actual PostgreSQL provider), verify automatic backups or point-in-time recovery, retention, and a documented restore procedure. Confirm the production database is separate from development data, then run migrations and seed only the intended production catalog/admin allowlist.
-6. In Vercel, configure deployment/runtime monitoring and an alert destination; confirm the database provider also alerts on connection, storage, and backup failures. Redeploy after environment-variable changes, then run the checks and record evidence described in sections 1, 2, and 5 above.
+1. In Cloudflare, create a Hyperdrive configuration for the intended production Neon database. Use the `HYPERDRIVE` binding name and replace the all-zero placeholder ID in `wrangler.jsonc`. The placeholder is not a usable resource ID; `wrangler deploy --dry-run` does not verify that it exists.
+2. In **Workers & Pages → your Worker → Settings → Variables and Secrets**, configure the production app values:
+   - `ADMIN_EMAILS`: only the approved shop-owner email addresses.
+   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI`: Google OAuth settings, with the exact callback `https://<production-domain>/api/auth/google/callback`.
+   - `AUTH_BASE_URL`: the canonical public HTTPS origin with no path or trailing slash.
+   - `RESEND_API_KEY` and `AUTH_EMAIL_FROM`: required only for customer email verification and password recovery.
+   - `BLOB_READ_WRITE_TOKEN`: required only for administrator product image uploads; uploads use Vercel Blob, independently of the Cloudflare hosting platform.
+   Keep secrets server-side and out of source control. `PRISMA_USE_HYPERDRIVE=true` is already set in `wrangler.jsonc`.
+3. Add the production domain to the Worker and complete Cloudflare DNS setup. Register the OAuth callback in Google Cloud Console and verify the consent-screen domain.
+4. Verify the production Neon branch's backups and restore process. From a trusted local environment, set that branch's `DATABASE_URL` and direct `DIRECT_URL`, then run migrations and seed only the intended production catalog/admin allowlist.
+5. Deploy with `npm run deploy`. After deployment, test `/api/health`, `/api/catalog`, approved and unapproved admin access, image upload if configured, and the enquiry flow. Repeat the checks after changing Worker variables or secrets.
+6. Configure Cloudflare Worker monitoring and an alert destination; confirm the database provider also alerts on connection, storage, and backup failures. Record the production URL, deployment identifier, backup restore procedure, monitoring alert destination, and incident contact. Do not run load tests against production without an agreed low-impact limit.
 
 ## Current environment limitations
 
