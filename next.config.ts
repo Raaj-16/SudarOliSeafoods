@@ -1,7 +1,9 @@
 import type { NextConfig } from 'next';
 import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
 
-if (process.env.NODE_ENV === 'development') initOpenNextCloudflareForDev();
+if (process.env.NODE_ENV === 'development' && process.env.PRISMA_USE_HYPERDRIVE === 'true') {
+  initOpenNextCloudflareForDev();
+}
 
 const nextConfig: NextConfig = {
   async headers() {

@@ -36,7 +36,9 @@ The seed maps the earlier sample catalog to the current Sudar Oli product names 
 
 Administrators may sign in with an allowlisted Google account or, when configured, a phone number from `ADMIN_PHONE_NUMBERS` and the server-only `ADMIN_PASSWORD`. The admin password must be at least 16 characters; it is never prefilled or included in application code. Remove any old default PINs from environment files. Phone sign-in is denied when the allowlist or password is missing.
 
-Customer accounts are created with an email address, then activated by confirming a single-use email verification link and choosing a password. Passwords are stored as scrypt hashes. Password reset links are single-use and expire after one hour. Sign-in and email requests are rate-limited per account. Google sign-in remains available and creates a customer account for a verified Google email that is not on the administrator allowlist.
+Email/password accounts (including an administrator account) must first complete email registration: enter the email and name, use the single-use verification link to set a password, then sign in with that email and password. The email must be listed in `ADMIN_EMAILS` for the session to have admin access. `npm run db:seed` creates the allowlisted email's database user but does not set a password or verify the email. Local email registration therefore needs `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, and `AUTH_BASE_URL=http://localhost:3000`; without those settings, use an already-configured allowlisted Google account or configure Resend. `ADMIN_PASSWORD` is only for phone sign-in, not email sign-in.
+
+Passwords are stored as scrypt hashes. Password reset links are single-use and expire after one hour. Sign-in and email requests are rate-limited per account. Google sign-in creates a customer account for a verified Google email that is not on the administrator allowlist.
 
 Successful sign-in creates a random 30-day HttpOnly session cookie; only its hash is stored in PostgreSQL. Admin pages and APIs validate the database session and admin allowlist. Non-admin users receive a not-found response for protected admin routes.
 

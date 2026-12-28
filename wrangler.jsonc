@@ -14,7 +14,7 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      // Replace this placeholder with the ID of the Hyperdrive resource for Neon.
+      // Replace before deployment. Wrangler dry-run does not verify this resource exists.
       "id": "00000000-0000-0000-0000-000000000000"
     }
   ],
