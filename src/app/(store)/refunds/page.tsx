@@ -5,8 +5,7 @@ import { getStorefrontSettings } from '@/lib/site-settings';
 export const dynamic = 'force-dynamic';
 
 export default async function RefundsPage() {
-  const settings = await getStorefrontSettings();
-  const email = settings?.email || 'sudarolidryseafoods@gmail.com';
+  const email = (await getStorefrontSettings())?.email;
   return (
     <PolicyPage title="Returns and refunds">
       <p>Because dried seafood is a perishable food product, contact the shop before returning any item. Do not send food back without instructions.</p>
@@ -17,7 +16,11 @@ export default async function RefundsPage() {
       <h2>Approved refunds</h2>
       <p>Where a refund is approved, the shop will contact you to arrange the refund directly. The timing depends on the payment method and financial institution. Confirm the refund arrangement with the shop before sharing any payment details.</p>
       <h2>Contact</h2>
-      <p>Email <a href={`mailto:${email}`}>{email}</a> or use the <Link href="/contact">contact page</Link>. Include the order reference so the shop can locate your purchase.</p>
+      <p>
+        Use the <Link href="/contact">contact page</Link>
+        {email && <> or email <a href={`mailto:${email}`}>{email}</a></>}.
+        {' '}Include the order reference so the shop can locate your purchase.
+      </p>
     </PolicyPage>
   );
 }
