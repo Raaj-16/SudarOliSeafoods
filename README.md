@@ -1,12 +1,12 @@
 # Sudar Oli Dry Sea Foods
 
-A Next.js storefront and admin app for a small dry-fish shop. It uses Prisma with PostgreSQL (Neon), and is configured for Cloudflare Workers through OpenNext.
+A Next.js storefront and admin app for a small dry-fish shop. It uses Prisma with Neon PostgreSQL and is designed to run as a server-rendered app on Firebase App Hosting.
 
 ## Local development
 
 1. Install dependencies with `npm install`.
-2. Copy `.env.example` to `.env.local` and set your PostgreSQL connection strings.
-3. Generate the Prisma client and apply migrations:
+2. Copy `.env.example` to `.env.local` and set the Neon connection strings and any authentication or email settings you need.
+3. Generate the Prisma client and set up the database:
 
    ```bash
    npm run db:generate
@@ -16,21 +16,34 @@ A Next.js storefront and admin app for a small dry-fish shop. It uses Prisma wit
 
 4. Start Next.js with `npm run dev`.
 
-Regular local development uses `DATABASE_URL` and does not require a Cloudflare Hyperdrive binding. The Hyperdrive local connection string is only needed when running the Cloudflare preview.
+Regular development and Firebase App Hosting both use `DATABASE_URL`. Use the pooled Neon connection for app traffic and the direct `DIRECT_URL` only for database migrations. Do not commit `.env.local` or production credentials.
 
 The seed script creates the initial catalog and synchronizes the configured administrator allowlist. Review product prices and set real stock levels in Admin before accepting enquiries.
 
-## Deploy to Cloudflare Workers
+## Deploy to Firebase App Hosting
 
-This project uses OpenNext for Cloudflare, Wrangler, and Cloudflare Hyperdrive for PostgreSQL. Cloudflare account resources and production secrets must be configured before deployment.
+Use **Firebase App Hosting**, not static Firebase Hosting. This app needs a Node.js server for its Next.js pages, authentication routes, admin APIs, and Prisma database access. Firebase App Hosting is Google's managed Next.js option; it builds the app with Cloud Build and serves it on Cloud Run.
 
-1. Create a Hyperdrive configuration for the production Neon database, using the `HYPERDRIVE` binding name. Replace the all-zero placeholder ID in `wrangler.jsonc` with the ID of that configuration. The placeholder can pass Wrangler's dry run but cannot connect to a real database.
-2. Add the production authentication, email, and upload settings in **Workers & Pages → your Worker → Settings → Variables and Secrets**. Use the exact HTTPS production origin for `AUTH_BASE_URL` and `https://<domain>/api/auth/google/callback` for `GOOGLE_REDIRECT_URI`. Keep secrets out of the repository.
-3. From a trusted local environment, set `DATABASE_URL` and `DIRECT_URL` for the intended production Neon branch, then run `npm run db:generate`, `npm run db:deploy`, and `npm run db:seed`. Do not run these commands against development data by mistake.
-4. For a local Cloudflare preview, copy `.dev.vars.example` to `.dev.vars`, enter local-only values, and set `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` to a direct PostgreSQL connection string. Then run `npm run preview`. Deploy with `npm run deploy`.
-5. After deployment, verify `/api/health`, `/api/catalog`, administrator sign-in, product image upload, and a test enquiry. Follow [the production launch checklist](docs/production-launch-checklist.md) before accepting real enquiries.
+1. Create a Firebase project, enable the Blaze plan for App Hosting, and configure a budget alert.
+2. In **Firebase Console → App Hosting**, create a backend. Connect this GitHub repository, select the production branch, set the app root to `/`, choose a region, and enable automatic rollouts. App Hosting deploys new commits pushed to the selected branch.
+3. Before the first rollout, configure the backend's environment:
+   - Secret values: `DATABASE_URL` (Neon pooled connection string), `GOOGLE_CLIENT_SECRET`, `ADMIN_PASSWORD` (only for phone login), `RESEND_API_KEY`, and `BLOB_READ_WRITE_TOKEN` (only if product image uploads are enabled).
+   - Standard values: `ADMIN_EMAILS`, `ADMIN_PHONE_NUMBERS` (if used), `GOOGLE_CLIENT_ID`, `GOOGLE_REDIRECT_URI`, `AUTH_BASE_URL`, and `AUTH_EMAIL_FROM`.
+   - `DIRECT_URL` is only needed in the trusted environment where migrations are run; it is not required by the hosted app.
+4. Run migrations and seed the intended production Neon branch from a trusted local environment using its pooled `DATABASE_URL` and direct `DIRECT_URL`:
 
-Cloudflare uses the Hyperdrive binding at runtime; `DATABASE_URL` and `DIRECT_URL` are for local development and database commands. Product image uploads use Vercel Blob and require `BLOB_READ_WRITE_TOKEN`; the storefront itself does not depend on that service.
+   ```bash
+   npm run db:generate
+   npm run db:deploy
+   npm run db:seed
+   ```
+
+5. After the first rollout assigns the App Hosting URL, set `AUTH_BASE_URL` to that HTTPS origin and set `GOOGLE_REDIRECT_URI` to `https://<app-hosting-domain>/api/auth/google/callback`. Register the exact same callback in Google Cloud Console. If you add a custom domain, update these values and Google OAuth's authorized redirect URI to use it, then roll out again.
+6. Verify `/api/health`, `/api/catalog`, administrator sign-in, an unapproved account's denied access, product image upload if enabled, and a test enquiry. Follow [the production launch checklist](docs/production-launch-checklist.md) before accepting real enquiries.
+
+Keep server secrets in Firebase App Hosting's **Settings → Environment** as secrets; do not put them in the repository or prefix them with `NEXT_PUBLIC_`. Neon remains the relational database and existing Google OAuth, Resend, and Vercel Blob integrations remain separate services; Firebase Authentication and Firestore are not required for this deployment.
+
+If a Cloudflare Workers build is still being triggered for this repository, disconnect the repository's Workers Builds integration in Cloudflare. It is separate from Firebase App Hosting and is not disabled by deleting Cloudflare files from this source tree.
 
 ## Checks
 
@@ -38,9 +51,6 @@ Cloudflare uses the Hyperdrive binding at runtime; `DATABASE_URL` and `DIRECT_UR
 npm run lint
 npx tsc --noEmit
 npm run build
-npx opennextjs-cloudflare build
 ```
-
-The Cloudflare build can take longer on Windows; OpenNext recommends WSL for the most reliable local build experience.
 
 Read [the database, administrator sign-in, and WhatsApp enquiry guide](docs/storefront-submissions.md) for application behavior and configuration details.
