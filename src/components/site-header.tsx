@@ -118,12 +118,12 @@ export function SiteHeader() {
             <ShoppingCart size={18} />
             {cartCount > 0 && <span className="cart-count">{cartCount}</span>}
           </Link>
-
+{/* 
           {accountRole === null && (
             <Link className="btn btn-outline btn-sm admin-login-header-btn" href="/login">
               <Shield size={14} /> Login
             </Link>
-          )}
+          )} */}
 
           {/* Admin link if signed in */}
           {accountRole === 'admin' && (

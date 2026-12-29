@@ -36,7 +36,7 @@ yarn-error.log*
 !.env.development.local.example
 /.env.local
 /.env.*.local
-
+/.env.production.local
 # typescript
 *.tsbuildinfo
 next-env.d.ts

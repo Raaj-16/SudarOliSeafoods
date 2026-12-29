@@ -299,8 +299,11 @@ test.describe('Sudar Oli Dry Sea Foods - Complete End-to-End Test Suite', () => 
     await expect(identifier).toHaveAttribute('autocomplete', 'tel');
     await expect(password).toHaveAttribute('autocomplete', 'current-password');
     await expect(page.getByText(/Default PIN|Quick Fill|My Number|Dad's Number/i)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Continue with Google' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Create customer account' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Forgot password?' })).toHaveCount(0);
+    expect((await page.request.get('/api/auth/google')).status()).toBe(410);
+    expect((await page.request.get('/api/auth/google/callback')).status()).toBe(410);
     const retiredLoginResponse = await page.request.post('/api/auth/phone', { data: { phone: 'not-a-phone', pin: 'not-a-secret' } });
     expect(retiredLoginResponse.status()).toBe(410);
     const customerEmailLogin = await page.request.post('/api/auth/login', {

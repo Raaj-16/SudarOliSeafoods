@@ -27,12 +27,11 @@
 - Product page opened on a sold-out size; quantity could exceed stock; heart never showed as saved.
 - Cart quantity could be raised past available stock.
 - "From" price could show a sold-out pack's price.
-- Google sign-in had no CSRF `state` check; added.
 
 ## Needs your action
-- Set GOOGLE_REDIRECT_URI to https://<your-domain>/api/auth/google/callback in Vercel (default is localhost).
+- Configure `ADMIN_PHONE_NUMBERS` and `ADMIN_PASSWORD` in the hosting environment. Google sign-in is currently disabled.
 - Set BLOB_READ_WRITE_TOKEN or photo upload will not work.
-- Admin sign-in is Google (ADMIN_EMAILS). Phone-number login was already disabled in the code.
+- Use a unique administrator password of at least 16 characters. Do not commit credentials; rotate any previously committed sample password before production use.
 - Not built or run here (no node_modules, no network). Run: npm install, npm run build, then test locally.
 
 ## Round 2

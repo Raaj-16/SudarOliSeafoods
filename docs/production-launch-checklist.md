@@ -13,11 +13,9 @@ Complete these steps before accepting customer enquiries.
 
 ## 2. Administrator access
 
-- Set `ADMIN_EMAILS` in Firebase App Hosting to only the shop owners' approved Google account email addresses. Every configured address receives admin access; the seed script synchronizes these addresses to the database admin allowlist.
-- Configure `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI`. Use the exact HTTPS callback `https://<app-hosting-domain>/api/auth/google/callback` and register the same URL in Google Cloud Console → OAuth client → Authorized redirect URIs. Production sign-in intentionally fails closed if the redirect URI is missing or invalid.
-- In Google Cloud Console, review the OAuth consent screen, authorized domains, and published/test-user status. Do not treat a successful local OAuth flow as proof that production sign-in is configured.
-- Test sign-in for each approved account. Confirm an unapproved account cannot access `/admin/products` or `/api/admin/*`.
-- Test that an unapproved Google account is denied sign-in and cannot access `/admin/*` pages or `/api/admin/*` endpoints. Customers must be able to browse and submit enquiries without signing in.
+- Configure `ADMIN_PHONE_NUMBERS` with the shop administrator's phone number and set a strong `ADMIN_PASSWORD` of at least 16 characters. Google sign-in is temporarily disabled.
+- Test administrator phone sign-in and confirm an unconfigured phone cannot access `/admin/products` or `/api/admin/*`.
+- Confirm customers can browse and submit enquiries without signing in.
 
 ## 3. Storefront and manual payment flow
 
@@ -39,8 +37,7 @@ Complete these steps before accepting customer enquiries.
 
 - Create a Firebase project and enable the Blaze plan for App Hosting. Set a budget alert for Cloud Build, Cloud Run, and other billable resources.
 - Create an App Hosting backend connected to this repository. Use the production branch and app root `/`; automatic rollouts deploy commits pushed to that branch. Firebase App Hosting is required for this dynamic Next.js app; static Firebase Hosting alone does not run the server routes and admin APIs.
-- Configure server-side environment values in **Firebase Console → App Hosting → backend → Settings → Environment**. Store `DATABASE_URL`, `GOOGLE_CLIENT_SECRET`, `ADMIN_PASSWORD` (if phone login is used), and `BLOB_READ_WRITE_TOKEN` as secrets. Set `ADMIN_EMAILS`, `ADMIN_PHONE_NUMBERS` (if used), `GOOGLE_CLIENT_ID`, and `GOOGLE_REDIRECT_URI` as standard variables. Do not use `NEXT_PUBLIC_` for secrets. `DIRECT_URL` is only required in the trusted migration environment.
-- After the first rollout assigns the app URL, update `GOOGLE_REDIRECT_URI` to the HTTPS callback, register the exact callback in Google Cloud Console, and redeploy. Repeat this if you later change to a custom domain.
+- Configure server-side environment values in **Firebase Console → App Hosting → backend → Settings → Environment**. Store `DATABASE_URL`, `ADMIN_PASSWORD`, and `BLOB_READ_WRITE_TOKEN` as secrets. Set `ADMIN_PHONE_NUMBERS` as a standard variable. Do not use `NEXT_PUBLIC_` for secrets. `DIRECT_URL` is only required in the trusted migration environment.
 - Run `npm audit`, `npm audit --omit=dev`, `npm run test:unit`, `npm run lint`, `npx tsc --noEmit`, and `npm run build`.
 - Run `npm run test:e2e` only with `E2E_DATABASE_URL` set to a dedicated, non-production direct PostgreSQL database and `ALLOW_E2E_DB_RESET=true` explicitly set in your shell. The command resets that database, applies migrations, seeds one orderable product and sold-out products, and launches its own server on port 3100. Never point it at production.
 - Repeat the storefront and admin checks on desktop and mobile. Verify `/api/health` and `/api/catalog` on the deployed app.
