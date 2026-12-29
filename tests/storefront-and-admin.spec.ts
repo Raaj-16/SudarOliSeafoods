@@ -67,7 +67,7 @@ test.describe('Sudar Oli Dry Sea Foods - Complete End-to-End Test Suite', () => 
     await expect(adminLoginLink).toHaveText('Login');
     await adminLoginLink.click();
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.locator('h1')).toHaveText('Sign in');
+    await expect(page.locator('h1')).toHaveText('Admin sign in');
   });
 
   test('02. Products listing page displays catalog, filters, search, and pending/sold out stock badges', async ({ page }) => {
@@ -288,51 +288,33 @@ test.describe('Sudar Oli Dry Sea Foods - Complete End-to-End Test Suite', () => 
     await expect(mobileDrawer).toBeHidden();
   });
 
-  test('09. Sign-in starts blank and offers customer registration without exposing credentials', async ({ page }) => {
+  test('09. Admin sign-in starts blank and does not expose customer account flows', async ({ page }) => {
     await page.goto('/login');
 
-    await expect(page.locator('h1')).toHaveText('Sign in');
-    const identifier = page.locator('input[name="account-identifier"]');
-    const password = page.locator('input[name="account-password"]');
+    await expect(page.locator('h1')).toHaveText('Admin sign in');
+    const identifier = page.locator('input[name="admin-phone"]');
+    const password = page.locator('input[name="admin-password"]');
     await expect(identifier).toHaveValue('');
     await expect(password).toHaveValue('');
-    await expect(identifier).toHaveAttribute('autocomplete', 'off');
-    await expect(password).toHaveAttribute('autocomplete', 'new-password');
+    await expect(identifier).toHaveAttribute('autocomplete', 'tel');
+    await expect(password).toHaveAttribute('autocomplete', 'current-password');
     await expect(page.getByText(/Default PIN|Quick Fill|My Number|Dad's Number/i)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Create customer account' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Forgot password?' })).toHaveCount(0);
     const retiredLoginResponse = await page.request.post('/api/auth/phone', { data: { phone: 'not-a-phone', pin: 'not-a-secret' } });
     expect(retiredLoginResponse.status()).toBe(410);
-
-    await page.route('**/api/auth/register', (route) => route.fulfill({
-      status: 202,
-      contentType: 'application/json',
-      body: JSON.stringify({ ok: true, message: 'Check your email for a verification link.' }),
-    }));
-    await page.getByRole('button', { name: 'Create customer account' }).click();
-    await page.getByLabel('Name').fill('Test Customer');
-    await page.getByLabel('Email').fill('customer@example.com');
-    await page.getByRole('button', { name: 'Create account' }).click();
-    await expect(page.locator('p[role="status"]')).toContainText('verification link');
+    const customerEmailLogin = await page.request.post('/api/auth/login', {
+      data: { identifier: 'customer@example.com', password: 'a-long-test-password-123' },
+    });
+    expect(customerEmailLogin.status()).toBe(401);
   });
 
-  test('10. Customer login routes to the storefront with a My Enquiries link', async ({ page }) => {
-    await page.goto('/login');
-
-    await page.route('**/api/auth/login', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ ok: true, user: { role: 'customer' }, redirectTo: '/' }),
-    }));
-    await page.route('**/api/auth/session', (route) => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({ ok: true, user: { role: 'customer' } }),
-    }));
-
-    await page.getByLabel('Phone number or customer email').fill('customer@example.com');
-    await page.getByLabel('Password').fill('a-long-test-password-123');
-    await page.getByRole('button', { name: 'Sign in' }).click();
-    await page.waitForURL('**/');
-    await expect(page.locator('header.site a[href="/my-inquiries"]')).toHaveText('My enquiries');
+  test('10. Legacy customer account routes are disabled without affecting storefront access', async ({ page }) => {
+    const registerResponse = await page.request.post('/api/auth/register', { data: { name: 'Test', email: 'customer@example.com' } });
+    expect(registerResponse.status()).toBe(404);
+    await page.goto('/my-inquiries');
+    await expect(page).toHaveURL(/\/products$/);
+    await expect(page.locator('#shop')).toBeVisible();
   });
 
 });

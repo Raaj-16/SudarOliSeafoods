@@ -22,13 +22,13 @@ export function SiteHeader() {
   const cartSnapshot = useSyncExternalStore(subscribeCart, getCartSnapshot, getServerCartSnapshot);
   const cartCount = parseCartSnapshot(cartSnapshot).reduce((count, item) => count + item.quantity, 0);
   const favoriteCount = useFavoriteIds().length;
-  const [accountRole, setAccountRole] = useState<'customer' | 'admin' | null>(null);
+  const [accountRole, setAccountRole] = useState<'admin' | null>(null);
 
   useEffect(() => {
     void fetch('/api/auth/session', { cache: 'no-store' })
       .then((response) => response.json())
       .then((result) => {
-        setAccountRole(result.user?.role === 'admin' ? 'admin' : result.user ? 'customer' : null);
+        setAccountRole(result.user?.role === 'admin' ? 'admin' : null);
       })
       .catch(() => setAccountRole(null));
 
@@ -122,12 +122,6 @@ export function SiteHeader() {
           {accountRole === null && (
             <Link className="btn btn-outline btn-sm admin-login-header-btn" href="/login">
               <Shield size={14} /> Login
-            </Link>
-          )}
-
-          {accountRole === 'customer' && (
-            <Link className="btn btn-outline btn-sm customer-inquiries-header-btn" href="/my-inquiries">
-              Order history
             </Link>
           )}
 
@@ -324,15 +318,6 @@ export function SiteHeader() {
                   <LogOut size={14} />
                 </button>
               </div>
-            ) : accountRole === 'customer' ? (
-              <Link
-                href="/my-inquiries"
-                className="btn btn-outline btn-block btn-sm"
-                onClick={() => setMobileMenuPath(null)}
-                style={{ textAlign: 'center' }}
-              >
-                Order history
-              </Link>
             ) : (
               <Link
                 href="/login"
