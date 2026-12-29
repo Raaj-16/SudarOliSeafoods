@@ -41,7 +41,7 @@ export async function POST(request: Request) {
   const customer = body.customer && typeof body.customer === 'object' && !Array.isArray(body.customer) ? body.customer : {};
   const customerName = cleanText(customer.name, 100);
   const customerPhone = normalizePhone(customer.phone);
-  const customerEmail = cleanText(customer.email, 254);
+  const customerEmail = cleanText(customer.email, 254).toLowerCase();
   const business = cleanText(customer.business, 120);
   const location = cleanText(customer.location, 240);
   const notes = cleanText(body.notes, 1200);
@@ -100,6 +100,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       submissionId: submission.id,
+      accountHistoryLinked: Boolean(user),
       message: 'Your bulk inquiry has been received.',
       notificationStatus: 'disabled',
     }, { status: 201 });

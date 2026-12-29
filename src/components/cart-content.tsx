@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { MessageCircle, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, ArrowRight, LoaderCircle, MessageCircle, ShoppingBag, ShoppingCart, Trash2 } from 'lucide-react';
 import { formatPrice } from '@/lib/store-data';
 import { getCartSnapshot, getServerCartSnapshot, MAX_PER_LINE, parseCartSnapshot, subscribeCart, writeCart, type CartItem } from '@/lib/cart-store';
 import { buildEnquiryMessage, whatsappLink } from '@/lib/whatsapp-enquiry';
@@ -124,14 +124,38 @@ export function CartContent() {
   }
 
   return (
-    <section className="section">
-      <div className="wrap">
-        <div className="section-head"><div><h2>Your cart</h2><p>Send it to us on WhatsApp — we confirm stock and share the payment QR.</p></div><Link href="/products" className="btn btn-outline btn-sm">Continue shopping</Link></div>
-        {!loaded ? null : items.length === 0 ? (
-          <div className="cart-empty"><ShoppingBag aria-hidden="true" /><p>Your cart is empty.</p><Link className="btn btn-primary btn-sm" href="/products">Shop today&apos;s rack</Link></div>
-        ) : (
-          <div className="bulk-layout">
+    <section className="section commerce-page">
+      <div className="wrap commerce-page-wrap">
+        <div className="commerce-page-heading">
+          <div className="commerce-page-title">
+            <span className="commerce-page-icon"><ShoppingCart aria-hidden="true" /></span>
             <div>
+              <p className="commerce-page-kicker">Your basket</p>
+              <h1>Your cart</h1>
+              <p className="commerce-page-description">Send your selection on WhatsApp. We&apos;ll confirm availability and delivery before payment.</p>
+            </div>
+          </div>
+          <Link href="/products" className="commerce-page-link"><ArrowLeft aria-hidden="true" /> Continue shopping</Link>
+        </div>
+        {!loaded ? (
+          <div className="commerce-loading" role="status"><LoaderCircle aria-hidden="true" /> Loading your cart…</div>
+        ) : items.length === 0 ? (
+          <div className="commerce-empty-panel">
+            <div className="commerce-empty-copy">
+              <p className="commerce-empty-kicker">A good catch is a click away</p>
+              <h2>Your basket is ready for something delicious.</h2>
+              <p>Browse the day&apos;s dried fish and add the packs you&apos;d like to ask us about.</p>
+              <Link className="commerce-primary-link" href="/products">Browse today&apos;s catch <ArrowRight aria-hidden="true" /></Link>
+            </div>
+            <div className="commerce-empty-art" aria-hidden="true">
+              <span className="commerce-empty-art-ring" />
+              <span className="commerce-empty-art-icon"><ShoppingBag /></span>
+              <span className="commerce-empty-art-caption">Sourced along the Tamil Nadu coast</span>
+            </div>
+          </div>
+        ) : (
+          <div className="bulk-layout commerce-cart-layout">
+            <div className="commerce-cart-lines">
               {lines.map((line, index) => (
                 <article className="cart-item" key={lineKey(line.item)}>
                   <div className="ci-img">
@@ -152,14 +176,15 @@ export function CartContent() {
                         <button type="button" aria-label={`Increase ${line.name} quantity`} disabled={line.unavailable || line.quantity >= line.maxQty} onClick={() => setQuantity(index, line.quantity + 1)}>+</button>
                       </div>
                       <strong>{line.unavailable ? '—' : formatPrice(line.price * line.quantity)}</strong>
-                      <button type="button" className="ci-remove" onClick={() => persist(items.filter((_, itemIndex) => itemIndex !== index))}>Remove</button>
+                      <button type="button" className="ci-remove" onClick={() => persist(items.filter((_, itemIndex) => itemIndex !== index))}><Trash2 size={14} aria-hidden="true" /> Remove</button>
                     </div>
                   </div>
                 </article>
               ))}
             </div>
-            <aside className="bulk-side">
-              <h3>Order on WhatsApp</h3>
+            <aside className="bulk-side commerce-cart-summary">
+              <p className="commerce-summary-kicker"><MessageCircle size={15} aria-hidden="true" /> The easy way to order</p>
+              <h2>Order on WhatsApp</h2>
               <label>Your name (optional)<input value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="Your name" maxLength={100} /></label>
               <label>Delivery city / pincode (optional)<input value={place} onChange={(event) => setPlace(event.target.value)} placeholder="e.g. Chennai 600001" maxLength={160} /></label>
               {catalogStatus === 'ready'
@@ -175,7 +200,7 @@ export function CartContent() {
               ) : (
                 <button type="button" className="btn btn-primary btn-block" disabled>{catalogStatus === 'error' ? 'Current stock unavailable' : orderable.length === 0 ? 'Nothing available to order' : 'WhatsApp number not set'}</button>
               )}
-              <button type="button" className="ci-remove" style={{ marginTop: 10 }} onClick={() => persist([])}>Clear cart</button>
+              <button type="button" className="commerce-clear-cart" onClick={() => persist([])}><Trash2 size={14} aria-hidden="true" /> Clear cart</button>
             </aside>
           </div>
         )}

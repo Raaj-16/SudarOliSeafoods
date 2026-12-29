@@ -4,10 +4,16 @@ import { requireAdmin } from '@/lib/require-auth';
 export default async function AdminProductsPage() {
   await requireAdmin();
   return (
-    <main className="min-h-screen bg-stone-100 p-8">
-      <div className="mx-auto max-w-6xl">
-        <h1 className="text-4xl font-black text-stone-900">Products</h1>
-        <div className="mt-8"><AdminProductsManager /></div>
+    <main className="admin-page">
+      <div className="admin-content">
+        <header className="admin-page-heading">
+          <div>
+            <p className="admin-eyebrow">Store catalogue</p>
+            <h1>Products &amp; stock</h1>
+            <p>Keep product details, prices and available pack sizes accurate for shoppers.</p>
+          </div>
+        </header>
+        <div className="admin-manager-panel"><AdminProductsManager /></div>
       </div>
     </main>
   );

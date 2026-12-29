@@ -11,7 +11,11 @@
     "test:e2e": "node scripts/run-e2e.mjs",
     "db:generate": "prisma generate",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "node --env-file=.env.local ./node_modules/tsx/dist/cli.mjs prisma/seed.ts"
+    "db:seed": "node --env-file=.env.local ./node_modules/tsx/dist/cli.mjs prisma/seed.ts",
+    "db:local:up": "docker compose -f docker-compose.dev.yml up -d",
+    "db:local:down": "docker compose -f docker-compose.dev.yml down",
+    "db:local:migrate": "node --env-file=.env.development.local scripts/local-db.mjs migrate",
+    "db:local:seed": "node --env-file=.env.development.local scripts/local-db.mjs seed"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^6.19.3",

@@ -4,9 +4,9 @@ import { AdminNav } from '@/components/admin-nav';
 export default async function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   await requireAdmin();
   return (
-    <div className="min-h-screen bg-stone-100">
+    <div className="admin-shell">
       <AdminNav />
-      {children}
+      <div className="admin-main">{children}</div>
     </div>
   );
 }

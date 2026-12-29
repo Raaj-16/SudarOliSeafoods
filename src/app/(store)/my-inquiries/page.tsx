@@ -1,64 +1,129 @@
+import Link from 'next/link';
+import { Prisma } from '@prisma/client';
+import { ArrowRight, MessageCircle, PackageCheck } from 'lucide-react';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import { requireCustomer } from '@/lib/require-auth';
 import { hasDatabaseConfig, prisma } from '@/lib/prisma';
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+type InquiryItem = {
+  name?: string;
+  variant?: string;
+  quantity?: number;
+  quantityKg?: number;
+};
+
+function getInquiryItems(payload: unknown): InquiryItem[] {
+  if (!payload || typeof payload !== 'object' || !('items' in payload)) return [];
+  const items = payload.items;
+  if (!Array.isArray(items)) return [];
+  return items.filter((item): item is InquiryItem => Boolean(item) && typeof item === 'object');
 }
 
 export default async function MyInquiriesPage() {
   const user = await requireCustomer();
+  const verifiedEmail = user.emailVerifiedAt && user.email ? user.email.toLowerCase() : null;
+  const identityFilter: Prisma.StorefrontSubmissionWhereInput[] = [
+    { userId: user.id },
+    ...(verifiedEmail ? [{ customerEmail: { equals: verifiedEmail, mode: Prisma.QueryMode.insensitive } }] : []),
+  ];
   const inquiries = hasDatabaseConfig()
     ? await prisma.storefrontSubmission.findMany({
-      where: { userId: user.id },
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-    })
+        where: {
+          kind: { in: ['enquiry', 'bulk'] },
+          OR: identityFilter,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+      })
     : [];
 
   return (
     <>
       <SiteHeader />
-      <main className="section">
-        <div className="wrap" style={{ maxWidth: 960 }}>
-          <div className="eyebrow">Your account</div>
-          <h1 className="text-4xl font-black text-stone-900">My enquiries</h1>
-          <p className="mt-2 text-stone-600">Enquiries submitted while signed in to this account.</p>
-          <div className="mt-8 space-y-4">
-            {inquiries.length === 0 ? (
-              <div className="cart-empty"><p>No enquiries are linked to this account yet.</p></div>
-            ) : inquiries.map((inquiry) => {
-              const payload = isRecord(inquiry.payload) ? inquiry.payload : {};
-              const items = Array.isArray(payload.items) ? payload.items : [];
-              return (
-                <article key={inquiry.id} className="border border-stone-300 bg-white p-5">
-                  <div className="flex flex-wrap justify-between gap-3">
-                    <div>
-                      <h2 className="font-semibold capitalize text-stone-900">{inquiry.kind} enquiry</h2>
-                      <p className="mt-1 text-sm text-stone-600">Status: {inquiry.status}</p>
+      <main className="customer-history-page">
+        <div className="wrap customer-history-wrap">
+          <p className="contact-breadcrumb"><Link href="/">Home</Link><span>/</span>My history</p>
+          <header className="customer-history-heading">
+            <div>
+              <p className="contact-kicker">Your Sudar Oli account</p>
+              <h1>WhatsApp order history</h1>
+              <p>
+                These are requests you sent to the shop, not confirmed or paid orders.
+                Availability, delivery and payment are confirmed with you on WhatsApp.
+              </p>
+            </div>
+            <Link href="/products" className="commerce-primary-link">
+              Browse the shop <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          </header>
+
+          {!user.emailVerifiedAt && (
+            <p className="customer-history-note">
+              Only requests sent while signed in appear here. Verify your account email to
+              match future requests sent with that same email.
+            </p>
+          )}
+
+          {inquiries.length === 0 ? (
+            <section className="customer-history-empty">
+              <span className="customer-history-empty-icon"><MessageCircle size={25} aria-hidden="true" /></span>
+              <h2>No WhatsApp requests yet</h2>
+              <p>
+                When you send a cart enquiry or bulk request while signed in, it will be
+                saved here for reference.
+              </p>
+              <Link href="/products" className="commerce-primary-link">
+                Explore products <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            </section>
+          ) : (
+            <div className="customer-history-list">
+              {inquiries.map((inquiry) => {
+                const items = getInquiryItems(inquiry.payload);
+                return (
+                  <article key={inquiry.id} className="customer-history-card">
+                    <div className="customer-history-card-heading">
+                      <div className="customer-history-card-icon">
+                        <PackageCheck size={20} aria-hidden="true" />
+                      </div>
+                      <div>
+                        <p className="customer-history-type">
+                          {inquiry.kind === 'bulk' ? 'Bulk WhatsApp request' : 'Product enquiry'}
+                        </p>
+                        <h2>
+                          {new Intl.DateTimeFormat('en-IN', {
+                            dateStyle: 'medium',
+                            timeStyle: 'short',
+                          }).format(inquiry.createdAt)}
+                        </h2>
+                      </div>
+                      <span className="customer-history-status">Sent for confirmation</span>
                     </div>
-                    <p className="text-xs text-stone-500">
-                      {new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(inquiry.createdAt)}
+                    {items.length > 0 && (
+                      <ul className="customer-history-items">
+                        {items.map((item, index) => (
+                          <li key={`${item.name ?? 'item'}-${index}`}>
+                            <span>{item.name || 'Product request'}{item.variant ? ` · ${item.variant}` : ''}</span>
+                            <strong>
+                              {typeof item.quantityKg === 'number'
+                                ? `${item.quantityKg} kg`
+                                : typeof item.quantity === 'number'
+                                  ? `× ${item.quantity}`
+                                  : 'Requested'}
+                            </strong>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <p className="customer-history-reminder">
+                      Payment and order confirmation happen directly with the shop.
                     </p>
-                  </div>
-                  {items.length > 0 && (
-                    <ul className="mt-3 list-disc pl-5 text-sm">
-                      {items.map((entry, index) => {
-                        const item = isRecord(entry) ? entry : {};
-                        const name = typeof item.name === 'string' ? item.name : 'Product';
-                        const quantity = item.quantity ?? item.quantityKg ?? '';
-                        const variant = typeof item.variant === 'string' ? ` ${item.variant}` : '';
-                        return <li key={`${inquiry.id}-${index}`}>{name} · {String(quantity)}{variant}</li>;
-                      })}
-                    </ul>
-                  )}
-                  {typeof payload.message === 'string' && <p className="mt-3 whitespace-pre-wrap text-sm">{payload.message}</p>}
-                  {typeof payload.notes === 'string' && <p className="mt-3 whitespace-pre-wrap text-sm">{payload.notes}</p>}
-                </article>
-              );
-            })}
-          </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
       </main>
       <SiteFooter />
