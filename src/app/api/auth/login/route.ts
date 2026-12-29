@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { clearAuthFailures, isAuthRateLimited, recordAuthAttempt } from '@/lib/auth-throttle';
+import { clearAuthFailures, isAuthRateLimited } from '@/lib/auth-throttle';
 import { createSession, getAllowedAdminPhoneNumbers, normalizePhone, safeUser } from '@/lib/auth';
 import { hasDatabaseConfig, prisma } from '@/lib/prisma';
 import { consumeClientIpRateLimit } from '@/lib/request-rate-limit';
@@ -8,6 +8,11 @@ import { consumeClientIpRateLimit } from '@/lib/request-rate-limit';
 export const runtime = 'nodejs';
 
 const invalidCredentials = () => NextResponse.json({ ok: false, message: 'Invalid credentials.' }, { status: 401 });
+const configuredPassword = process.env.ADMIN_PASSWORD;
+const configuredPasswordHash = configuredPassword && configuredPassword.length >= 16
+  ? createHash('sha256').update(configuredPassword).digest()
+  : null;
+const hash = (value: string) => createHash('sha256').update(value).digest();
 
 export async function POST(request: Request) {
   if (!hasDatabaseConfig()) return NextResponse.json({ ok: false, message: 'Sign-in is temporarily unavailable.' }, { status: 503 });
@@ -29,20 +34,13 @@ export async function POST(request: Request) {
   const phone = normalizePhone(identifier);
   if (!phone || !/^\+91\d{10}$/.test(phone)) return invalidCredentials();
   const normalizedIdentifier = phone;
+  const allowedAdminPhones = getAllowedAdminPhoneNumbers();
+  if (!allowedAdminPhones.includes(phone) || !configuredPasswordHash ||
+      !timingSafeEqual(hash(password), configuredPasswordHash)) return invalidCredentials();
 
   try {
     if (await isAuthRateLimited(normalizedIdentifier)) {
       return NextResponse.json({ ok: false, message: 'Too many sign-in attempts. Please wait 15 minutes and try again.' }, { status: 429 });
-    }
-
-    const configuredPassword = process.env.ADMIN_PASSWORD;
-    const allowedAdminPhones = getAllowedAdminPhoneNumbers();
-    const hash = (value: string) => createHash('sha256').update(value).digest();
-    const validPassword = configuredPassword && configuredPassword.length >= 16 &&
-      timingSafeEqual(hash(password), hash(configuredPassword));
-    if (!allowedAdminPhones.includes(phone) || !validPassword) {
-      await recordAuthAttempt(normalizedIdentifier);
-      return invalidCredentials();
     }
 
     const user = await prisma.user.upsert({

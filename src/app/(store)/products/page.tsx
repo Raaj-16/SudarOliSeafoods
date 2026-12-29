@@ -5,7 +5,7 @@ import { CatalogUnavailablePage } from '@/components/catalog-unavailable-page';
 import { getCatalogProducts, isCatalogUnavailableError } from '@/lib/catalog';
 import type { Product } from '@/lib/store-data';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export default async function ProductsPage() {
   let products: Product[];
