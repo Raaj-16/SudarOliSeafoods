@@ -58,7 +58,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         ok: true,
         user: safeUser({ ...user, isAdmin: true }),
-        redirectTo: '/admin/products',
+        redirectTo: '/admin',
       });
     }
 
@@ -75,7 +75,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       user: safeUser({ ...user, isAdmin }),
-      redirectTo: isAdmin ? '/admin/products' : '/',
+      redirectTo: isAdmin ? '/admin' : '/my-inquiries',
     });
   } catch (error) {
     console.error('Sign-in failed:', error instanceof Error ? error.message : 'unknown error');

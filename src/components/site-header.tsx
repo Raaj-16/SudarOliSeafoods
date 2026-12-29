@@ -127,13 +127,13 @@ export function SiteHeader() {
 
           {accountRole === 'customer' && (
             <Link className="btn btn-outline btn-sm customer-inquiries-header-btn" href="/my-inquiries">
-              My enquiries
+              Order history
             </Link>
           )}
 
           {/* Admin link if signed in */}
           {accountRole === 'admin' && (
-            <Link className="btn btn-outline btn-sm admin-header-btn" href="/admin/products" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <Link className="btn btn-outline btn-sm admin-header-btn" href="/admin" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
               <Shield size={14} /> Admin
             </Link>
           )}
@@ -307,7 +307,7 @@ export function SiteHeader() {
             {accountRole === 'admin' ? (
               <div style={{ display: 'flex', gap: 8 }}>
                 <Link
-                  href="/admin/products"
+                  href="/admin"
                   className="btn btn-outline btn-block btn-sm"
                   onClick={() => setMobileMenuPath(null)}
                   style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
@@ -331,7 +331,7 @@ export function SiteHeader() {
                 onClick={() => setMobileMenuPath(null)}
                 style={{ textAlign: 'center' }}
               >
-                My enquiries
+                Order history
               </Link>
             ) : (
               <Link

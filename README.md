@@ -5,20 +5,21 @@ A Next.js storefront and admin app for a small dry-fish shop. It uses Prisma wit
 ## Local development
 
 1. Install dependencies with `npm install`.
-2. Copy `.env.example` to `.env.local` and set the Neon connection strings and any authentication or email settings you need.
-3. Generate the Prisma client and set up the database:
+2. Copy `.env.development.local.example` to `.env.development.local` (PowerShell: `Copy-Item .env.development.local.example .env.development.local`).
+3. Start the isolated local PostgreSQL service with Docker, generate Prisma Client, then apply the migrations and seed development data:
 
    ```bash
+   npm run db:local:up
    npm run db:generate
-   npm run db:deploy
-   npm run db:seed
+   npm run db:local:migrate
+   npm run db:local:seed
    ```
 
 4. Start Next.js with `npm run dev`.
 
-Regular development and Firebase App Hosting both use `DATABASE_URL`. Use the pooled Neon connection for app traffic and the direct `DIRECT_URL` only for database migrations. Do not commit `.env.local` or production credentials.
+Development uses a loopback-only Docker database on port `54329`; Firebase App Hosting continues to use the configured Neon `DATABASE_URL`. The local migration and seed commands refuse to run unless both database URLs target `sudaroli_dev` on loopback, so they cannot migrate or seed the Neon URL in `.env.local`. Keep `.env.local` and all production credentials unchanged and uncommitted. `npm run db:local:down` stops the local database without deleting its data volume.
 
-The seed script creates the initial catalog and synchronizes the configured administrator allowlist. Review product prices and set real stock levels in Admin before accepting enquiries.
+The local seed creates the storefront catalog and settings and adds demo stock to two Raw products so catalog and bulk-order flows can be tried locally. The production seed still synchronizes the configured administrator allowlist. Review actual stock levels in Admin before accepting live enquiries.
 
 ## Deploy to Firebase App Hosting
 

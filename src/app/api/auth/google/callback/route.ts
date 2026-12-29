@@ -103,7 +103,7 @@ export async function GET(request: Request) {
       }
 
       await createSession(user.id);
-      const done = NextResponse.redirect(new URL(isAdmin ? '/admin/products' : '/', baseUrl));
+      const done = NextResponse.redirect(new URL(isAdmin ? '/admin' : '/my-inquiries', baseUrl));
       done.cookies.delete({ name: 'sudaroli_oauth_state', path: '/api/auth/google' });
       return done;
     }
