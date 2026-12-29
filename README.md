@@ -5,19 +5,19 @@ A Next.js storefront and admin app for a small dry-fish shop. It uses Prisma wit
 ## Local development
 
 1. Install dependencies with `npm install`.
-2. Copy `.env.development.local.example` to `.env.development.local` (PowerShell: `Copy-Item .env.development.local.example .env.development.local`).
-3. Start the isolated local PostgreSQL service with Docker, generate Prisma Client, then apply the migrations and seed development data:
+2. Install PostgreSQL locally. Configure `listen_addresses = 'localhost'` and `port = 54329`, then restart PostgreSQL. Create a dedicated `sudaroli_dev` database owned by the `sudaroli` user. The example credentials are `sudaroli` / `local_dev_only`; keep this server loopback-only.
+3. Copy `.env.development.local.example` to `.env.development.local` (PowerShell: `Copy-Item .env.development.local.example .env.development.local`). If you use different local credentials, update both connection URLs in `.env.development.local`.
+4. Generate Prisma Client, apply the migrations, and seed development data:
 
    ```bash
-   npm run db:local:up
    npm run db:generate
    npm run db:local:migrate
    npm run db:local:seed
    ```
 
-4. Start Next.js with `npm run dev`.
+5. Start Next.js with `npm run dev`.
 
-Development uses a loopback-only Docker database on port `54329`; Firebase App Hosting continues to use the configured Neon `DATABASE_URL`. The local migration and seed commands refuse to run unless both database URLs target `sudaroli_dev` on loopback, so they cannot migrate or seed the Neon URL in `.env.local`. Keep `.env.local` and all production credentials unchanged and uncommitted. `npm run db:local:down` stops the local database without deleting its data volume.
+Development uses native PostgreSQL on loopback port `54329`; Firebase App Hosting continues to use the configured Neon `DATABASE_URL`. The local migration and seed commands refuse to run unless both database URLs target `sudaroli_dev` on loopback port `54329`, so they cannot migrate or seed the Neon URL in `.env.local`. Keep `.env.local` and all production credentials unchanged and uncommitted. The sample password is only for this loopback-only development database.
 
 The local seed creates the storefront catalog and settings and adds demo stock to two Raw products so catalog and bulk-order flows can be tried locally. The production seed still synchronizes the configured administrator allowlist. Review actual stock levels in Admin before accepting live enquiries.
 
