@@ -8,7 +8,7 @@ import { getCatalogProducts, isCatalogUnavailableError } from '@/lib/catalog';
 import { getStorefrontSettings, type StorefrontSettings } from '@/lib/site-settings';
 import { CatalogUnavailablePage } from '@/components/catalog-unavailable-page';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export default async function Home() {
   let catalogProducts: Product[];
