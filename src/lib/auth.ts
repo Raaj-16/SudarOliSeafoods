@@ -73,7 +73,8 @@ export async function getAuthenticatedUser() {
   const allowedEmails = getAllowedAdminEmails();
   const isAdmin = Boolean(email && allowedEmails.includes(email)) ||
     Boolean(phone && allowedPhones.includes(phone));
-  return { ...session.user, isAdmin };
+  if (!isAdmin) return null;
+  return { ...session.user, isAdmin: true };
 }
 
 export async function destroySession() {
@@ -89,6 +90,6 @@ export function safeUser(user: NonNullable<Awaited<ReturnType<typeof getAuthenti
     name: user.name,
     phone: user.phone,
     email: user.email,
-    role: user.isAdmin ? 'admin' : 'customer',
+    role: 'admin',
   };
 }

@@ -5,7 +5,7 @@ export const runtime = 'nodejs';
 
 export async function GET() {
   const user = await getAuthenticatedUser();
-  return NextResponse.json({ ok: true, user: user ? safeUser(user) : null });
+  return NextResponse.json({ ok: true, user: user?.isAdmin ? safeUser(user) : null });
 }
 
 export async function DELETE() {

@@ -17,7 +17,6 @@ Copy `.env.example` to `.env.local` for local development or set equivalent serv
 - `ADMIN_EMAILS`: approved administrator Google account email addresses, comma-separated. Every configured address is granted admin access; keep this list limited to shop owners.
 - Optional administrator phone sign-in uses `ADMIN_PHONE_NUMBERS` and `ADMIN_PASSWORD`. Set the password to a randomly generated secret of at least 16 characters. There are no built-in/default administrator phone numbers or passwords.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI`: Google sign-in configuration for administrator accounts.
-- `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, and `AUTH_BASE_URL`: required to register customer email/password accounts, verify email addresses, and send password reset links. The sender must be verified with Resend; `AUTH_BASE_URL` must be the exact public site origin.
 - `BLOB_READ_WRITE_TOKEN`: required for administrator image uploads.
 Never expose secrets through `NEXT_PUBLIC_` variables or commit them to source control. The WhatsApp number used to open customer enquiries is managed separately in Admin → Store settings.
 
@@ -32,17 +31,13 @@ Never expose secrets through `NEXT_PUBLIC_` variables or commit them to source c
 
 The seed maps the earlier sample catalog to the current Sudar Oli product names and adds the cleaned varieties. Existing pack prices and stock are preserved. Default product photos are refreshed from `public/products`; administrator-uploaded Blob images are preserved.
 
-## Administrator and customer sign-in
+## Administrator sign-in
 
-Administrators may sign in with an allowlisted Google account or, when configured, a phone number from `ADMIN_PHONE_NUMBERS` and the server-only `ADMIN_PASSWORD`. The admin password must be at least 16 characters; it is never prefilled or included in application code. Remove any old default PINs from environment files. Phone sign-in is denied when the allowlist or password is missing.
+Only administrators sign in. They may use an allowlisted Google account or, when configured, a phone number from `ADMIN_PHONE_NUMBERS` and the server-only `ADMIN_PASSWORD`. The admin password must be at least 16 characters; it is never prefilled or included in application code. Remove any old default PINs from environment files. Phone sign-in is denied when the allowlist or password is missing. Customers browse, use the cart, and send WhatsApp enquiries without creating an account.
 
-Email/password accounts (including an administrator account) must first complete email registration: enter the email and name, use the single-use verification link to set a password, then sign in with that email and password. The email must be listed in `ADMIN_EMAILS` for the session to have admin access. `npm run db:seed` creates the allowlisted email's database user but does not set a password or verify the email. Local email registration therefore needs `RESEND_API_KEY`, `AUTH_EMAIL_FROM`, and `AUTH_BASE_URL=http://localhost:3000`; without those settings, use an already-configured allowlisted Google account or configure Resend. `ADMIN_PASSWORD` is only for phone sign-in, not email sign-in.
-
-Passwords are stored as scrypt hashes. Password reset links are single-use and expire after one hour. Sign-in and email requests are rate-limited per account and by the trusted client IP forwarded by Firebase App Hosting. Public contact, bulk, and WhatsApp enquiry submissions also share an IP-based limit in addition to the per-phone limit. Google sign-in creates a customer account for a verified Google email that is not on the administrator allowlist.
+Sign-in attempts are rate-limited per administrator identifier and by the trusted client IP forwarded by Firebase App Hosting. Public contact, bulk, and WhatsApp enquiry submissions also share an IP-based limit in addition to the per-phone limit. Google sign-in rejects accounts that are not on the administrator allowlist.
 
 Successful sign-in creates a random 30-day HttpOnly session cookie; only its hash is stored in PostgreSQL. Admin pages and APIs validate the database session and admin allowlist. Non-admin users receive a not-found response for protected admin routes.
-
-Authenticated customer submissions are associated with the signed-in account. Customers can view these at **My enquiries** in the storefront header. Anonymous and historical submissions are not automatically linked to accounts; only submissions created while signed in appear in that account's enquiry list.
 
 ## Catalog, inventory, and images
 
@@ -54,13 +49,13 @@ Stock is counted in packs for each variant. A pack size with one pack remaining 
 
 The cart refreshes current prices and stock from `/api/catalog` before creating its WhatsApp message. The customer sends the enquiry directly to the store's configured WhatsApp number. The shop confirms availability and shipping, then shares the payment QR manually. No payment gateway is required or invoked.
 
-`POST /api/storefront/enquiry` records the requested products and quantities for Admin → Inquiries. When the customer is signed in, the submission is privately linked to that account for **My enquiries**. The scheduled Meta business-notification dispatcher is currently disabled; the customer WhatsApp enquiry works independently and does not require Meta API credentials.
+`POST /api/storefront/enquiry` records the requested products and quantities for Admin → Inquiries. The customer does not need to be signed in. The scheduled Meta business-notification dispatcher is currently disabled; the customer WhatsApp enquiry works independently and does not require Meta API credentials.
 
 Contact and bulk-order forms are also recorded for the admin. Review their status and delivery behavior in Admin → Inquiries.
 
 ## Local and production checks
 
-Without database credentials, catalog and account APIs remain unavailable; without Google OAuth credentials, Google sign-in is disabled; without `ADMIN_PHONE_NUMBERS` and `ADMIN_PASSWORD`, administrator phone sign-in is disabled; without the Resend settings, customer password registration and recovery are disabled. There is no development admin bypass.
+Without database credentials, catalog and sign-in APIs remain unavailable; without Google OAuth credentials, Google sign-in is disabled; without `ADMIN_PHONE_NUMBERS` and `ADMIN_PASSWORD`, administrator phone sign-in is disabled. There is no development admin bypass.
 
 Run `npm run test:unit` for isolated unit tests. The browser suite uses a separate E2E database: set `E2E_DATABASE_URL` to a dedicated direct PostgreSQL URL, then explicitly set `ALLOW_E2E_DB_RESET=true` in the shell before running `npm run test:e2e`. The script refuses to reset the configured application databases and always starts a fresh local server on port 3100. Never point `E2E_DATABASE_URL` at production.
 

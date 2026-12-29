@@ -90,6 +90,11 @@ export async function GET(request: Request) {
     const allowedAdminEmails = getAllowedAdminEmails();
     const name = profile.name || profile.given_name || 'Google user';
     const isAdmin = allowedAdminEmails.includes(email);
+    if (!isAdmin) {
+      const denied = NextResponse.redirect(new URL('/login?error=admin_only', baseUrl));
+      denied.cookies.delete({ name: 'sudaroli_oauth_state', path: '/api/auth/google' });
+      return denied;
+    }
 
     if (hasDatabaseConfig()) {
       const user = await prisma.user.upsert({
@@ -98,12 +103,10 @@ export async function GET(request: Request) {
         create: { email, name, emailVerifiedAt: new Date() },
       });
 
-      if (isAdmin) {
-        await ensureAdminSlot(user.id, email);
-      }
+      await ensureAdminSlot(user.id, email);
 
       await createSession(user.id);
-      const done = NextResponse.redirect(new URL(isAdmin ? '/admin' : '/my-inquiries', baseUrl));
+      const done = NextResponse.redirect(new URL('/admin', baseUrl));
       done.cookies.delete({ name: 'sudaroli_oauth_state', path: '/api/auth/google' });
       return done;
     }

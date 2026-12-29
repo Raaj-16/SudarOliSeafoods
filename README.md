@@ -28,8 +28,8 @@ Use **Firebase App Hosting**, not static Firebase Hosting. This app needs a Node
 1. Create a Firebase project, enable the Blaze plan for App Hosting, and configure a budget alert.
 2. In **Firebase Console → App Hosting**, create a backend. Connect this GitHub repository, select the production branch, set the app root to `/`, choose a region, and enable automatic rollouts. App Hosting deploys new commits pushed to the selected branch.
 3. Before the first rollout, configure the backend's environment:
-   - Secret values: `DATABASE_URL` (Neon pooled connection string), `GOOGLE_CLIENT_SECRET`, `ADMIN_PASSWORD` (only for phone login), `RESEND_API_KEY`, and `BLOB_READ_WRITE_TOKEN` (only if product image uploads are enabled).
-   - Standard values: `ADMIN_EMAILS`, `ADMIN_PHONE_NUMBERS` (if used), `GOOGLE_CLIENT_ID`, `GOOGLE_REDIRECT_URI`, `AUTH_BASE_URL`, and `AUTH_EMAIL_FROM`.
+   - Secret values: `DATABASE_URL` (Neon pooled connection string), `GOOGLE_CLIENT_SECRET`, `ADMIN_PASSWORD` (only for phone login), and `BLOB_READ_WRITE_TOKEN` (only if product image uploads are enabled).
+   - Standard values: `ADMIN_EMAILS`, `ADMIN_PHONE_NUMBERS` (if used), `GOOGLE_CLIENT_ID`, and `GOOGLE_REDIRECT_URI`.
    - `DIRECT_URL` is only needed in the trusted environment where migrations are run; it is not required by the hosted app.
 4. Run migrations and seed the intended production Neon branch from a trusted local environment using its pooled `DATABASE_URL` and direct `DIRECT_URL`:
 
@@ -39,10 +39,10 @@ Use **Firebase App Hosting**, not static Firebase Hosting. This app needs a Node
    npm run db:seed
    ```
 
-5. After the first rollout assigns the App Hosting URL, set `AUTH_BASE_URL` to that HTTPS origin and set `GOOGLE_REDIRECT_URI` to `https://<app-hosting-domain>/api/auth/google/callback`. Register the exact same callback in Google Cloud Console. If you add a custom domain, update these values and Google OAuth's authorized redirect URI to use it, then roll out again.
+5. After the first rollout assigns the App Hosting URL, set `GOOGLE_REDIRECT_URI` to `https://<app-hosting-domain>/api/auth/google/callback`. Register the exact same callback in Google Cloud Console. If you add a custom domain, update the redirect URI in both App Hosting and Google OAuth, then roll out again.
 6. Verify `/api/health`, `/api/catalog`, administrator sign-in, an unapproved account's denied access, product image upload if enabled, and a test enquiry. Follow [the production launch checklist](docs/production-launch-checklist.md) before accepting real enquiries.
 
-Keep server secrets in Firebase App Hosting's **Settings → Environment** as secrets; do not put them in the repository or prefix them with `NEXT_PUBLIC_`. Neon remains the relational database and existing Google OAuth, Resend, and Vercel Blob integrations remain separate services; Firebase Authentication and Firestore are not required for this deployment.
+Keep server secrets in Firebase App Hosting's **Settings → Environment** as secrets; do not put them in the repository or prefix them with `NEXT_PUBLIC_`. Neon remains the relational database, Google OAuth provides allowlisted administrator sign-in, and Vercel Blob is used for optional image uploads; Firebase Authentication and Firestore are not required for this deployment. Customers browse and submit WhatsApp enquiries without accounts.
 
 If a Cloudflare Workers build is still being triggered for this repository, disconnect the repository's Workers Builds integration in Cloudflare. It is separate from Firebase App Hosting and is not disabled by deleting Cloudflare files from this source tree.
 
