@@ -10,8 +10,8 @@
     "test:unit": "tsx --test tests/client-ip.test.ts",
     "test:e2e": "node scripts/run-e2e.mjs",
     "db:generate": "prisma generate",
-    "db:deploy": "prisma migrate deploy",
-    "db:seed": "node --env-file=.env.local ./node_modules/tsx/dist/cli.mjs prisma/seed.ts",
+    "db:deploy": "node --env-file=.env.production.local ./node_modules/prisma/build/index.js migrate deploy",
+    "db:seed": "node --env-file=.env.production.local ./node_modules/tsx/dist/cli.mjs prisma/seed.ts",
     "db:local:migrate": "node --env-file=.env.development.local scripts/local-db.mjs migrate",
     "db:local:seed": "node --env-file=.env.development.local scripts/local-db.mjs seed"
   },
