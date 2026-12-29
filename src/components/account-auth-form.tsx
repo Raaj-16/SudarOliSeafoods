@@ -3,17 +3,9 @@
 import Image from 'next/image';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Fish, Globe2, LoaderCircle, LockKeyhole, PackageCheck, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Fish, LoaderCircle, LockKeyhole, PackageCheck, ShieldCheck } from 'lucide-react';
 
-const loginMessages: Record<string, string> = {
-  oauth_not_configured: 'Google sign-in is not configured. Use a configured administrator phone and password, or contact the shop owner.',
-  oauth_denied: 'Google sign-in was cancelled. Please try again.',
-  oauth_failed: 'Google sign-in failed. Please try again or check the provider configuration.',
-  admin_only: 'This Google account is not authorized to access the admin portal.',
-  database_not_configured: 'Sign-in is temporarily unavailable because the database is not configured.',
-};
-
-export function AccountAuthForm({ oauthError }: { oauthError?: string }) {
+export function AccountAuthForm() {
   const router = useRouter();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -42,18 +34,6 @@ export function AccountAuthForm({ oauthError }: { oauthError?: string }) {
       setBusy(false);
     }
   }
-
-  async function startGoogleSignIn() {
-    setBusy(true);
-    try {
-      window.location.assign(new URL('/api/auth/google', window.location.origin).toString());
-    } catch (error) {
-      setBusy(false);
-      setMessage(error instanceof Error ? error.message : 'Google sign-in could not be started.');
-    }
-  }
-
-  const messageText = message || (oauthError ? loginMessages[oauthError] : '');
 
   return (
     <section className="section auth-page">
@@ -123,16 +103,9 @@ export function AccountAuthForm({ oauthError }: { oauthError?: string }) {
               </button>
             </form>
 
-            <div className="auth-google-section">
-              <div className="auth-divider"><span>or continue with</span></div>
-              <button className="auth-google-button" type="button" disabled={busy} onClick={startGoogleSignIn}>
-                <Globe2 aria-hidden="true" /> Continue with Google
-              </button>
-            </div>
-
-            {messageText && (
+            {message && (
               <p role="status" aria-live="polite" className="auth-message is-error">
-                {messageText}
+                {message}
               </p>
             )}
           </div>

@@ -5,12 +5,6 @@ import { hasDatabaseConfig, prisma } from '@/lib/prisma';
 export const SESSION_COOKIE = 'sudaroli_session';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 
-export function normalizeEmail(value: unknown) {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim().toLowerCase();
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) ? trimmed : null;
-}
-
 export function normalizePhone(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const digits = value.replace(/\D/g, '');
@@ -19,13 +13,6 @@ export function normalizePhone(value: unknown): string | null {
   if (digits.length === 12 && digits.startsWith('91')) return `+${digits}`;
   if (digits.length === 11 && digits.startsWith('0')) return `+91${digits.slice(1)}`;
   return `+${digits}`;
-}
-
-export function getAllowedAdminEmails() {
-  return (process.env.ADMIN_EMAILS || '')
-    .split(',')
-    .map((value) => normalizeEmail(value))
-    .filter((value): value is string => Boolean(value));
 }
 
 export function getAllowedAdminPhoneNumbers(): string[] {
@@ -67,12 +54,9 @@ export async function getAuthenticatedUser() {
   });
   if (!session || session.expiresAt <= new Date()) return null;
 
-  const email = normalizeEmail(session.user.email);
   const phone = normalizePhone(session.user.phone);
   const allowedPhones = getAllowedAdminPhoneNumbers();
-  const allowedEmails = getAllowedAdminEmails();
-  const isAdmin = Boolean(email && allowedEmails.includes(email)) ||
-    Boolean(phone && allowedPhones.includes(phone));
+  const isAdmin = Boolean(phone && allowedPhones.includes(phone));
   if (!isAdmin) return null;
   return { ...session.user, isAdmin: true };
 }

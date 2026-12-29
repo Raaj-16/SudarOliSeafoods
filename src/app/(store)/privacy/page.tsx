@@ -18,7 +18,7 @@ export default async function PrivacyPage() {
         <li>To manage stock, prevent abuse, and meet applicable legal or accounting obligations.</li>
       </ul>
       <h2>Service providers</h2>
-      <p>We use service providers for website hosting, database storage, Google sign-in, image storage, and communications. Customers arrange payment directly with the shop after it confirms an order; the website does not collect payment credentials.</p>
+      <p>We use service providers for website hosting, database storage, image storage, and communications. Customers arrange payment directly with the shop after it confirms an order; the website does not collect payment credentials.</p>
       <h2>Retention and your requests</h2>
       <p>Order and accounting records may need to be retained for business and legal requirements.</p>
       <p>
