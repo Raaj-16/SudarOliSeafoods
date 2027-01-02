@@ -4,6 +4,7 @@ import { calculateFishDeliveryFee } from '@/lib/delivery-fee';
 export const runtime = 'nodejs';
 
 const SHOP_ADDRESS = '35CP+QW Nerkundram, Chennai, Tamil Nadu';
+const SHOP_ADDRESS_FALLBACK = 'Nerkundram, Chennai, Tamil Nadu';
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 const OSRM_URL = 'https://router.project-osrm.org/route/v1/driving';
 
@@ -54,21 +55,27 @@ export async function POST(request: Request) {
   }
 
   try {
-    const [shop, customer] = await Promise.all([geocode(SHOP_ADDRESS), geocode(place)]);
-    if (!shop || !customer) {
+    const customerQuery = /^\d{6}$/.test(place) ? `${place}, Chennai, Tamil Nadu` : place;
+    const [shop, shopFallback, customer] = await Promise.all([
+      geocode(SHOP_ADDRESS),
+      geocode(SHOP_ADDRESS_FALLBACK),
+      geocode(customerQuery),
+    ]);
+    const resolvedShop = shop ?? shopFallback;
+    if (!resolvedShop || !customer) {
       return NextResponse.json({ ok: false, message: 'We could not locate this address. Please share your phone number for delivery confirmation.' }, { status: 422 });
     }
 
     let distanceKm: number;
     try {
-      distanceKm = await roadDistanceKm(shop, customer);
+      distanceKm = await roadDistanceKm(resolvedShop, customer);
     } catch {
       const earthRadiusKm = 6371;
       const toRadians = (degrees: number) => degrees * Math.PI / 180;
-      const latDistance = toRadians(customer.lat - shop.lat);
-      const lngDistance = toRadians(customer.lng - shop.lng);
+      const latDistance = toRadians(customer.lat - resolvedShop.lat);
+      const lngDistance = toRadians(customer.lng - resolvedShop.lng);
       const a = Math.sin(latDistance / 2) ** 2 +
-        Math.cos(toRadians(shop.lat)) * Math.cos(toRadians(customer.lat)) *
+        Math.cos(toRadians(resolvedShop.lat)) * Math.cos(toRadians(customer.lat)) *
         Math.sin(lngDistance / 2) ** 2;
       distanceKm = Number((earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 1.25).toFixed(2));
     }

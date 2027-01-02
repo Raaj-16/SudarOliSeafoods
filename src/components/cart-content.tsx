@@ -113,14 +113,12 @@ export function CartContent() {
 
   useEffect(() => {
     if (!place.trim() || subtotal <= 0 || orderWeightKg <= 0) {
-      setDeliveryQuote(null);
-      setDeliveryStatus('idle');
       return;
     }
 
     const controller = new AbortController();
-    setDeliveryStatus('loading');
     const timeout = window.setTimeout(() => {
+      setDeliveryStatus('loading');
       void fetch('/api/delivery/quote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -252,7 +250,11 @@ export function CartContent() {
               <h2>Order on WhatsApp</h2>
               <label>Your name (optional)<input value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="Your name" maxLength={100} /></label>
               <label>Phone number (required for delivery confirmation)<input value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} inputMode="tel" placeholder="e.g. 98401 23456" maxLength={24} /></label>
-              <label>Delivery address / pincode<input value={place} onChange={(event) => setPlace(event.target.value)} placeholder="e.g. 600099 or Anna Nagar, Chennai" maxLength={160} /></label>
+              <label>Delivery address / pincode<input value={place} onChange={(event) => {
+                setPlace(event.target.value);
+                setDeliveryQuote(null);
+                setDeliveryStatus('idle');
+              }} placeholder="e.g. 600099 or Anna Nagar, Chennai" maxLength={160} /></label>
               {catalogStatus === 'ready'
                 ? <div className="subtotal-row"><span>Items subtotal</span><b>{formatPrice(subtotal)}</b></div>
                 : <p role={catalogStatus === 'error' ? 'alert' : 'status'} className="cart-warning">{catalogStatus === 'error' ? 'The current subtotal is unavailable.' : 'Checking current prices and stock…'}</p>}
