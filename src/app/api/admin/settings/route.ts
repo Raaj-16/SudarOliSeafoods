@@ -13,8 +13,13 @@ async function authorize() {
 export async function GET() {
   if (!hasDatabaseConfig()) return NextResponse.json({ ok: false, message: 'Database is not configured.' }, { status: 503 });
   if (!await authorize()) return NextResponse.json({ ok: false, message: 'Not found.' }, { status: 404 });
-  const row = await prisma.siteContent.findUnique({ where: { key: 'storefront' } });
-  return NextResponse.json({ ok: true, settings: row?.json ?? null });
+  try {
+    const row = await prisma.siteContent.findUnique({ where: { key: 'storefront' } });
+    return NextResponse.json({ ok: true, settings: row?.json ?? null });
+  } catch (error) {
+    console.error('Admin settings request failed:', error instanceof Error ? error.message : 'unknown error');
+    return NextResponse.json({ ok: false, message: 'Could not load settings.' }, { status: 503 });
+  }
 }
 
 export async function PUT(request: Request) {
