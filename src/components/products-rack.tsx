@@ -35,6 +35,7 @@ export function ProductsRack({ products }: { products: Product[] }) {
       <div className="wrap">
         <div className="section-head">
           <div>
+            <span className="eyebrow">Fresh batches · Coastal sourcing</span>
             <h2>Today&apos;s rack</h2>
             <p>Every batch shows real stock — what&apos;s sold out stays listed so you can ask us to notify you.</p>
           </div>

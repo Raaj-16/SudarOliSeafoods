@@ -8,16 +8,25 @@ export function whatsappDigits(raw: string | undefined | null) {
   return /^\d{11,15}$/.test(digits) ? digits : '';
 }
 
-export function buildEnquiryMessage(lines: EnquiryLine[], customer: { name?: string; place?: string } = {}) {
+export function buildEnquiryMessage(
+  lines: EnquiryLine[],
+  customer: { name?: string; place?: string; phone?: string; deliveryFee?: number | null } = {},
+) {
   const total = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
-  const rows = lines.map((line) => `• ${line.name} (${line.variant}) × ${line.quantity} — ₹${(line.price * line.quantity).toLocaleString('en-IN')}`);
+  const rows = lines.map((line) => `• ${line.name} (${line.variant}) × ${line.quantity}`);
+  const deliveryCharge = customer.deliveryFee == null
+    ? 'Delivery charge: To be confirmed'
+    : `Delivery charge: ₹${customer.deliveryFee.toLocaleString('en-IN')}`;
   return [
     'Hi Sudar Oli, I would like to order:',
     '',
     ...rows,
     '',
-    `Items total: ₹${total.toLocaleString('en-IN')} (courier charge extra)`,
+    `Items total: ₹${total.toLocaleString('en-IN')}`,
+    deliveryCharge,
+    customer.deliveryFee != null ? `Order total: ₹${(total + customer.deliveryFee).toLocaleString('en-IN')}` : '',
     customer.name ? `Name: ${customer.name}` : '',
+    customer.phone ? `Phone: ${customer.phone}` : '',
     customer.place ? `Delivery to: ${customer.place}` : '',
     '',
     'Please confirm availability and send the payment QR.',

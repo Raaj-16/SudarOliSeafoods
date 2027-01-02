@@ -62,7 +62,7 @@ export function AccountAuthForm() {
                 <h1>Admin sign in</h1>
               </div>
             </div>
-            <p className="auth-intro">This sign-in is for authorized shop administrators only. Customers can browse products and send enquiries without an account.</p>
+            <p className="auth-intro">Administrator access only. Enter the authorized phone number and password; no customer credentials or saved sign-in data are used.</p>
 
             <form onSubmit={submit} autoComplete="off" className="bulk-form auth-form">
               <label className="auth-field">
@@ -70,13 +70,13 @@ export function AccountAuthForm() {
                 <span className="auth-input-wrap">
                   <LockKeyhole aria-hidden="true" />
                   <input
-                    name="admin-phone"
+                    name="admin-login-phone"
                     type="tel"
                     inputMode="tel"
                     value={identifier}
                     maxLength={20}
                     required
-                    autoComplete="tel"
+                    autoComplete="off"
                     onChange={(event) => setIdentifier(event.target.value)}
                   />
                 </span>
@@ -86,12 +86,12 @@ export function AccountAuthForm() {
                 <span className="auth-input-wrap">
                   <LockKeyhole aria-hidden="true" />
                   <input
-                    name="admin-password"
+                    name="admin-login-password"
                     type="password"
                     value={password}
                     maxLength={128}
                     required
-                    autoComplete="current-password"
+                    autoComplete="off"
                     onChange={(event) => setPassword(event.target.value)}
                   />
                 </span>
