@@ -60,11 +60,22 @@ export default async function Home() {
           </div>
         </section>
         <ProductsRack products={catalogProducts} />
-        <section className="section" id="about" style={{ background: 'var(--sand-deep)' }}>
-          <div className="wrap" style={{ maxWidth: 760 }}>
-            <h2 style={{ fontSize: 26, marginBottom: 14 }}>From the drying yard to your kitchen</h2>
-            <p style={{ color: 'var(--ink-soft)', lineHeight: 1.7, fontSize: 15 }}>Sudar Oli works with fishing families along the Rameswaram coast — cleaned, salted and sun-racked the traditional way, with no chemical dryers or bleaching agents. That&apos;s also why stock runs out some weeks rather than being backordered.</p>
-            <Link className="btn btn-outline" style={{ marginTop: 18 }} href="/how-we-dry">See the full drying process →</Link>
+        <section className="section drying-story" id="about">
+          <div className="wrap drying-story-grid">
+            <div className="drying-story-copy">
+              <span className="eyebrow">Traditional coastal craft</span>
+              <h2>From the drying yard to your kitchen</h2>
+              <p>Sudar Oli works with fishing families along the Rameswaram coast — cleaned, salted and sun-racked the traditional way, with no chemical dryers or bleaching agents. That&apos;s also why stock runs out some weeks rather than being backordered.</p>
+              <Link className="btn btn-outline" href="/how-we-dry">See the full drying process →</Link>
+            </div>
+            <div className="drying-story-art" aria-hidden="true">
+              <span className="drying-story-rack rack-one" />
+              <span className="drying-story-rack rack-two" />
+              <span className="drying-story-fish fish-one" />
+              <span className="drying-story-fish fish-two" />
+              <span className="drying-story-fish fish-three" />
+              <strong>Sun-dried<br />the traditional way</strong>
+            </div>
           </div>
         </section>
       </main>
