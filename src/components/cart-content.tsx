@@ -8,7 +8,22 @@ import { getCartSnapshot, getServerCartSnapshot, MAX_PER_LINE, parseCartSnapshot
 import { buildEnquiryMessage, whatsappLink } from '@/lib/whatsapp-enquiry';
 
 type LiveStock = Record<string, { name: string; image: string; variants: Record<string, { stock: number; price: number }> }>;
+type DeliveryQuote = {
+  serviceable: boolean;
+  distanceKm: number;
+  discountApplied: number;
+  finalDeliveryFee: number;
+  message?: string;
+};
 const lineKey = (item: Pick<CartItem, 'productId' | 'variant'>) => `${item.productId}::${item.variant}`;
+
+function variantWeightKg(label: string) {
+  const match = label.match(/([\d.]+)\s*(kg|g|gm|gms)/i);
+  if (!match) return 1;
+  const value = Number(match[1]);
+  if (!Number.isFinite(value)) return 1;
+  return match[2].toLowerCase().startsWith('k') ? value : value / 1000;
+}
 
 export function CartContent() {
   const loaded = useSyncExternalStore(() => () => {}, () => true, () => false);
@@ -18,7 +33,10 @@ export function CartContent() {
   const [catalogStatus, setCatalogStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
   const [place, setPlace] = useState('');
+  const [deliveryQuote, setDeliveryQuote] = useState<DeliveryQuote | null>(null);
+  const [deliveryStatus, setDeliveryStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
 
   // Refresh prices and stock from the shop so the customer never sees stale numbers.
   useEffect(() => {
@@ -91,9 +109,56 @@ export function CartContent() {
 
   const orderable = catalogStatus === 'ready' ? lines.filter((line) => !line.unavailable) : [];
   const subtotal = orderable.reduce((sum, line) => sum + line.price * line.quantity, 0);
+  const orderWeightKg = orderable.reduce((sum, line) => sum + variantWeightKg(line.item.variant) * line.quantity, 0);
+
+  useEffect(() => {
+    if (!place.trim() || subtotal <= 0 || orderWeightKg <= 0) {
+      setDeliveryQuote(null);
+      setDeliveryStatus('idle');
+      return;
+    }
+
+    const controller = new AbortController();
+    setDeliveryStatus('loading');
+    const timeout = window.setTimeout(() => {
+      void fetch('/api/delivery/quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ place: place.trim(), orderAmount: subtotal, weightKg: orderWeightKg }),
+        signal: controller.signal,
+      })
+        .then(async (response) => {
+          const result = await response.json().catch(() => null);
+          if (!response.ok || !result?.ok || !result.quote) throw new Error(result?.message || 'Delivery unavailable.');
+          return result.quote as DeliveryQuote;
+        })
+        .then((quote) => {
+          if (controller.signal.aborted) return;
+          setDeliveryQuote(quote);
+          setDeliveryStatus('ready');
+        })
+        .catch((error: unknown) => {
+          if (controller.signal.aborted) return;
+          setDeliveryQuote(null);
+          setDeliveryStatus('error');
+          console.error('Delivery quote failed:', error instanceof Error ? error.message : 'unknown error');
+        });
+    }, 500);
+
+    return () => {
+      controller.abort();
+      window.clearTimeout(timeout);
+    };
+  }, [orderWeightKg, place, subtotal]);
+
   const message = buildEnquiryMessage(
     orderable.map((line) => ({ name: line.name, variant: line.item.variant, quantity: line.quantity, price: line.price })),
-    { name: customerName.trim(), place: place.trim() },
+    {
+      name: customerName.trim(),
+      phone: customerPhone.trim(),
+      place: place.trim(),
+      deliveryFee: deliveryStatus === 'ready' && deliveryQuote?.serviceable ? deliveryQuote.finalDeliveryFee : null,
+    },
   );
   const link = orderable.length ? whatsappLink(whatsappNumber, message) : '';
 
@@ -186,11 +251,22 @@ export function CartContent() {
               <p className="commerce-summary-kicker"><MessageCircle size={15} aria-hidden="true" /> The easy way to order</p>
               <h2>Order on WhatsApp</h2>
               <label>Your name (optional)<input value={customerName} onChange={(event) => setCustomerName(event.target.value)} placeholder="Your name" maxLength={100} /></label>
-              <label>Delivery city / pincode (optional)<input value={place} onChange={(event) => setPlace(event.target.value)} placeholder="e.g. Chennai 600001" maxLength={160} /></label>
+              <label>Phone number (required for delivery confirmation)<input value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} inputMode="tel" placeholder="e.g. 98401 23456" maxLength={24} /></label>
+              <label>Delivery address / pincode<input value={place} onChange={(event) => setPlace(event.target.value)} placeholder="e.g. 600099 or Anna Nagar, Chennai" maxLength={160} /></label>
               {catalogStatus === 'ready'
                 ? <div className="subtotal-row"><span>Items subtotal</span><b>{formatPrice(subtotal)}</b></div>
                 : <p role={catalogStatus === 'error' ? 'alert' : 'status'} className="cart-warning">{catalogStatus === 'error' ? 'The current subtotal is unavailable.' : 'Checking current prices and stock…'}</p>}
-              <p className="p" style={{ marginTop: 8 }}>Courier charge is confirmed on WhatsApp. After you message us, we reply with the total and a payment QR code — pay there and we dispatch.</p>
+              {deliveryStatus === 'loading' && <p role="status" className="cart-warning">Calculating delivery charge…</p>}
+              {deliveryStatus === 'ready' && deliveryQuote?.serviceable && (
+                <div className="subtotal-row"><span>Delivery charge ({deliveryQuote.distanceKm} km)</span><b>{formatPrice(deliveryQuote.finalDeliveryFee)}</b></div>
+              )}
+              {deliveryStatus === 'ready' && deliveryQuote && !deliveryQuote.serviceable && (
+                <p role="status" className="cart-warning">{deliveryQuote.message || 'Delivery requires confirmation.'}</p>
+              )}
+              {deliveryStatus === 'error' && (
+                <p role="status" className="cart-warning">Delivery could not be calculated. Please enter your phone number and confirm it on WhatsApp.</p>
+              )}
+              <p className="p" style={{ marginTop: 8 }}>Delivery charge is calculated from the address/pincode. If unavailable, the shop confirms it on WhatsApp before payment.</p>
               {catalogStatus === 'error' && <p role="alert" className="cart-warning">Could not check current prices and stock. Refresh the page before sending an enquiry.</p>}
               {catalogStatus === 'ready' && !whatsappNumber && <p role="status" className="cart-warning">The shop&apos;s WhatsApp number is not set yet. Add it in Admin → Store settings.</p>}
               {catalogStatus === 'loading' ? (
