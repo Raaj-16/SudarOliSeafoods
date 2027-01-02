@@ -15,7 +15,12 @@ export async function GET() {
 
   try {
     const [products, settings] = await Promise.all([getCatalogProducts(), getStorefrontSettings()]);
-    return NextResponse.json({ ok: true, products, shippingPaise: settings?.shippingPaise ?? null, whatsappNumber: settings?.whatsappNumber ?? '' }, { headers: { 'Cache-Control': 'no-store, max-age=0' } });
+    return NextResponse.json({
+      ok: true,
+      products: products ?? [],
+      shippingPaise: settings?.shippingPaise ?? null,
+      whatsappNumber: settings?.whatsappNumber ?? '',
+    }, { headers: { 'Cache-Control': 'no-store, max-age=0' } });
   } catch (error) {
     console.error('Catalog request failed:', error instanceof Error ? error.message : 'unknown error');
     return NextResponse.json({ ok: false, message: 'Catalog is temporarily unavailable.' }, { status: 503 });

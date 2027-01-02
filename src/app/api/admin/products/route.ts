@@ -9,24 +9,29 @@ export async function GET() {
   if (!hasDatabaseConfig()) return NextResponse.json({ ok: false, message: 'Database is not configured.' }, { status: 503 });
   const user = await getAuthenticatedUser();
   if (!user?.isAdmin) return NextResponse.json({ ok: false, message: 'Not found.' }, { status: 404 });
-  const [products, categories] = await Promise.all([prisma.product.findMany({
-    include: { category: true, variants: { orderBy: { pricePaise: 'asc' } }, images: { orderBy: { sortOrder: 'asc' } } },
-    orderBy: [{ category: { sortOrder: 'asc' } }, { name: 'asc' }],
-  }), prisma.category.findMany({ orderBy: { sortOrder: 'asc' } })]);
-  return NextResponse.json({ ok: true, categories, products: products.map((product) => ({
-    id: product.id,
-    name: product.name,
-    localName: product.localName,
-    slug: product.slug,
-    category: product.category.name,
-    image: product.images[0]?.url ?? '',
-    isActive: product.isActive,
-    featured: product.featured,
-    categorySlug: product.category.slug,
-    shortDescription: product.shortDescription,
-    description: product.description,
-    variants: product.variants.map((variant) => ({ id: variant.id, label: variant.label, price: variant.pricePaise / 100, stock: variant.stockQty })),
-  })) });
+  try {
+    const [products, categories] = await Promise.all([prisma.product.findMany({
+      include: { category: true, variants: { orderBy: { pricePaise: 'asc' } }, images: { orderBy: { sortOrder: 'asc' } } },
+      orderBy: [{ category: { sortOrder: 'asc' } }, { name: 'asc' }],
+    }), prisma.category.findMany({ orderBy: { sortOrder: 'asc' } })]);
+    return NextResponse.json({ ok: true, categories: categories ?? [], products: (products ?? []).map((product) => ({
+      id: product.id,
+      name: product.name,
+      localName: product.localName,
+      slug: product.slug,
+      category: product.category?.name ?? '',
+      categorySlug: product.category?.slug ?? '',
+      image: product.images?.[0]?.url ?? '',
+      isActive: product.isActive,
+      featured: product.featured,
+      shortDescription: product.shortDescription,
+      description: product.description,
+      variants: (product.variants ?? []).map((variant) => ({ id: variant.id, label: variant.label, price: variant.pricePaise / 100, stock: variant.stockQty })),
+    })) });
+  } catch (error) {
+    console.error('Admin catalog request failed:', error instanceof Error ? error.message : 'unknown error');
+    return NextResponse.json({ ok: false, message: 'Could not load the admin catalog.' }, { status: 503 });
+  }
 }
 
 export async function POST(request: Request) {
